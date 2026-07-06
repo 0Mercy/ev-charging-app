@@ -1,0 +1,53 @@
+﻿spring:
+  # MySQL Database Configuration
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/ev_charging?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    driverClassName: com.mysql.cj.jdbc.Driver
+    username: root
+    password: 123456
+  
+  # Redis Configuration
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: 
+      database: 0
+  
+  # JPA Configuration
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+evcharging:
+  auth:
+    token-secret: ${EVCHARGING_TOKEN_SECRET:please-change-this-token-secret}
+    token-ttl-seconds: ${EVCHARGING_TOKEN_TTL_SECONDS:604800}
+    wechat:
+      app-id: ${WECHAT_APP_ID:}
+      secret: ${WECHAT_APP_SECRET:}
+      mock-enabled: ${WECHAT_MOCK_LOGIN:true}
+      phone-number-mock: ${WECHAT_PHONE_NUMBER_MOCK:13800138000}
+    admin:
+      bootstrap-username: ${ADMIN_BOOTSTRAP_USERNAME:superadmin}
+      bootstrap-password: ${ADMIN_BOOTSTRAP_PASSWORD:Admin@123456}
+      bootstrap-display-name: ${ADMIN_BOOTSTRAP_DISPLAY_NAME:系统管理员}
+      bootstrap-role-code: ${ADMIN_BOOTSTRAP_ROLE_CODE:SUPER_ADMIN}
+
+# Custom MQTT Configuration (启用)
+mqtt:
+  enabled: true
+  broker: tcp://broker.emqx.io:1883
+  client-id: ev-charging-server-prototype
+  topic:
+    heartbeat: evcharging/+/heartbeat
+    data: evcharging/+/data
+    command: evcharging/+/command
+
+server:
+  port: 8080

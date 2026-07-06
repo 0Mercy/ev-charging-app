@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EV Charging Admin</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+:root {
+  --bg: #eef3f8;
+  --surface: #ffffff;
+  --surface-strong: #0f172a;
+  --surface-mid: #1e293b;
+  --primary: #0f766e;
+  --primary-soft: #ccfbf1;
+  --accent: #2563eb;
+  --danger: #dc2626;
+  --warning: #f59e0b;
+  --success: #16a34a;
+  --muted: #64748b;
+  --border: #dbe4ee;
+  --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+  --radius: 18px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(15, 118, 110, 0.15), transparent 36%),
+    var(--bg);
+  color: var(--surface-strong);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+button, input, select { font: inherit; }
+#app { min-height: 100vh; }
+.login-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+}
+.login-panel {
+  padding: 72px 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.login-hero {
+  padding: 48px;
+  border-radius: 28px;
+  background: linear-gradient(145deg, #0f172a, #1e293b 68%, #0f766e);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+.hero-kicker {
+  display: inline-flex;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.12);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.hero-title {
+  font-size: 42px;
+  line-height: 1.15;
+  margin: 20px 0 14px;
+  font-weight: 800;
+}
+.hero-copy {
+  color: rgba(255,255,255,0.72);
+  line-height: 1.7;
+  max-width: 520px;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 28px;
+}
+.hero-metric {
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255,255,255,0.08);
+}
+.hero-metric .label {
+  color: rgba(255,255,255,0.65);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.hero-metric .value {
+  font-size: 26px;
+  font-weight: 800;
+}
+.login-form-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 34px;
+  border-radius: 28px;
+  background: rgba(255,255,255,0.84);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.card-subtitle {
+  color: var(--muted);
+  margin-bottom: 28px;
+  line-height: 1.6;
+}
+.field {
+  margin-bottom: 18px;
+}
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.field input, .field select {
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #fff;
+  outline: none;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+}
+.btn {
+  border: none;
+  cursor: pointer;
+  border-radius: 14px;
+  transition: transform .18s ease, opacity .18s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn-primary {
+  width: 100%;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #14b8a6, #0f766e);
+  color: #fff;
+  font-weight: 700;
+}
+.btn-soft {
+  padding: 8px 14px;
+  background: #f1f5f9;
+  color: var(--surface-strong);
+}
+.btn-danger {
+  padding: 8px 14px;
+  background: #fee2e2;
+  color: var(--danger);
+}
+.btn-outline {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.error-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: var(--danger);
+  font-size: 14px;
+}
+.admin-shell {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  padding: 28px 20px;
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(219, 228, 238, 0.9);
+}
+.brand {
+  padding: 18px 18px 22px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #0f172a, #1e293b);
+  color: #fff;
+  margin-bottom: 22px;
+}
+.brand-title {
+  font-size: 22px;
+  font-weight: 800;
+}
+.brand-subtitle {
+  margin-top: 8px;
+  color: rgba(255,255,255,0.65);
+  font-size: 13px;
+}
+.profile-card {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.profile-name {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.profile-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.role-pill {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.nav-list { display: flex; flex-direction: column; gap: 8px; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.nav-item.active {
+  background: #fff;
+  color: var(--surface-strong);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+}
+.nav-item .icon {
+  width: 28px;
+  font-size: 18px;
+  text-align: center;
+}
+.sidebar-footer {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.main {
+  padding: 28px 32px 40px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.page-title {
+  font-size: 30px;
+  font-weight: 800;
+}
+.page-subtitle {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.stat-card,
+.panel {
+  background: rgba(255,255,255,0.86);
+  border: 1px solid rgba(219, 228, 238, 0.9);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.05);
+}
+.stat-card .label {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.stat-card .value {
+  font-size: 34px;
+  font-weight: 800;
+}
+.stat-card .sub {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.page-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 18px;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.panel-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+.panel-subtitle {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.table-shell {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 14px;
+}
+th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+}
+tr:hover td { background: rgba(15, 118, 110, 0.03); }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge-green { background: #dcfce7; color: var(--success); }
+.badge-blue { background: #dbeafe; color: var(--accent); }
+.badge-red { background: #fee2e2; color: var(--danger); }
+.badge-gray { background: #e2e8f0; color: #475569; }
+.badge-yellow { background: #fef3c7; color: var(--warning); }
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.toolbar input, .toolbar select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(15, 23, 42, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal {
+  width: min(680px, calc(100vw - 32px));
+  max-height: 82vh;
+  overflow: auto;
+  padding: 28px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.22);
+}
+.modal-title {
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.form-group {
+  margin-bottom: 16px;
+}
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+  outline: none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.empty {
+  padding: 34px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.audit-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.audit-item:last-child { border-bottom: none; }
+.audit-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.audit-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.chip-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+canvas { max-height: 280px; }
+.finance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.mini-list { display: grid; gap: 12px; }
+.mini-list-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mini-list-item:last-child { border-bottom: 0; }
+.mini-list-main { font-weight: 800; }
+.mini-list-sub { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.mini-list-value { font-weight: 800; color: var(--success); white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .login-shell, .admin-shell, .page-grid, .form-grid { grid-template-columns: 1fr; }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <template v-if="!auth.ready || !auth.loggedIn">
+    <div class="login-shell">
+      <section class="login-panel">
+        <div class="login-hero">
+          <span class="hero-kicker">ADMIN CONTROL CENTER</span>
+          <h1 class="hero-title">充电业务后台<br>登录与运维工作台</h1>
+          <p class="hero-copy">这一版后台已经接到独立管理员体系，支持管理员账号登录、角色识别、账号管理和审计查看。后续我们还能继续接设备远控和财务权限分层。</p>
+          <div class="hero-grid">
+            <div class="hero-metric">
+              <div class="label">账号体系</div>
+              <div class="value">RBAC</div>
+            </div>
+            <div class="hero-metric">
+              <div class="label">凭证机制</div>
+              <div class="value">JWT</div>
+            </div>
+            <div class="hero-metric">
+              <div class="label">审计能力</div>
+              <div class="value">Trace</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="login-form-wrap">
+        <div class="login-card">
+          <div class="card-title">管理员登录</div>
+          <div class="card-subtitle">使用管理员账号进入运营后台。开发环境默认种子账号见后端配置。</div>
+          <div class="field">
+            <label>用户名</label>
+            <input v-model.trim="loginForm.username" placeholder="superadmin">
+          </div>
+          <div class="field">
+            <label>密码</label>
+            <input v-model="loginForm.password" type="password" placeholder="请输入管理员密码">
+          </div>
+          <button class="btn btn-primary" :disabled="auth.loading" @click="login">
+            {{ auth.loading ? '登录中...' : '登录后台' }}
+          </button>
+          <div class="error-box" v-if="auth.error">{{ auth.error }}</div>
+        </div>
+      </section>
+    </div>
+  </template>
+
+  <template v-else>
+    <div class="admin-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-title">EV Charge Admin</div>
+          <div class="brand-subtitle">公网部署型后台骨架</div>
+        </div>
+
+        <div class="profile-card">
+          <div class="profile-name">{{ auth.profile.displayName }}</div>
+          <div class="profile-meta">{{ auth.profile.username }}</div>
+          <div class="role-pill">{{ auth.profile.roleCode }}</div>
+        </div>
+
+        <div class="nav-list">
+          <div
+            v-for="item in visibleNav"
+            :key="item.key"
+            class="nav-item"
+            :class="{ active: page === item.key }"
+            @click="switchPage(item.key)"
+          >
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span class="icon">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="btn btn-outline" @click="refreshCurrentPage">刷新当前页</button>
+          <button class="btn btn-soft" @click="logout">退出登录</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="topbar">
+          <div>
+            <div class="page-title">{{ currentPageTitle }}</div>
+            <div class="page-subtitle">{{ currentPageSubtitle }}</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-soft" @click="loadAdminMe">刷新身份</button>
+          </div>
+        </div>
+
+        <template v-if="page === 'dashboard'">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="label">????</div>
+              <div class="value" style="color:var(--accent)">{{ dash.todayOrders }}</div>
+              <div class="sub">??????</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">????</div>
+              <div class="value" style="color:var(--success)">?{{ dash.todayRevenue }}</div>
+              <div class="sub">????????</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">?????</div>
+              <div class="value">{{ dash.idlePiles + dash.chargingPiles }}</div>
+              <div class="sub">?? {{ dash.idlePiles }} / ??? {{ dash.chargingPiles }}</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">????</div>
+              <div class="value" style="color:var(--danger)">{{ dash.faultPiles + dash.offlinePiles }}</div>
+              <div class="sub">?? {{ dash.faultPiles }} / ?? {{ dash.offlinePiles }}</div>
+            </div>
+          </div>
+
+          <div class="page-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">???????</div>
+                  <div class="panel-subtitle">???????????</div>
+                </div>
+              </div>
+              <canvas id="pileChart"></canvas>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">?????</div>
+                  <div class="panel-subtitle">???????????</div>
+                </div>
+              </div>
+              <div class="chip-row" style="margin-bottom:14px;">
+                <span class="badge badge-blue">{{ auth.profile.roleCode }}</span>
+                <span class="badge badge-green">{{ auth.profile.displayName }}</span>
+              </div>
+              <div class="audit-meta">????{{ auth.profile.username }}</div>
+              <div class="audit-meta" style="margin-top:8px;">??? token ??????????</div>
+            </section>
+          </div>
+
+          <div class="finance-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">??????</div>
+                  <div class="panel-subtitle">?????????????????????</div>
+                </div>
+              </div>
+              <canvas id="revenueChart"></canvas>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">??????</div>
+                  <div class="panel-subtitle">??????????????????</div>
+                </div>
+              </div>
+              <canvas id="hourlyChart"></canvas>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">??????</div>
+                  <div class="panel-subtitle">?? 30 ???????????</div>
+                </div>
+              </div>
+              <div class="mini-list">
+                <div class="mini-list-item" v-for="item in stationRevenue" :key="item.stationId">
+                  <div>
+                    <div class="mini-list-main">{{ item.stationName }}</div>
+                    <div class="mini-list-sub">{{ item.totalOrders }} ? / {{ item.totalEnergy || 0 }} kWh</div>
+                  </div>
+                  <div class="mini-list-value">?{{ formatMoney(item.totalRevenue) }}</div>
+                </div>
+                <div class="audit-meta" v-if="stationRevenue.length === 0">???????????????????????????</div>
+              </div>
+            </section>
+          </div>
+        </template>
+
+        <template v-if="page === 'stations'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">站点管理</div>
+                <div class="panel-subtitle">站点资料、位置、服务费与状态维护</div>
+              </div>
+              <button class="btn btn-primary" @click="openStationModal(null)">新增站点</button>
+            </div>
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr><th>编号</th><th>名称</th><th>地址</th><th>桩数</th><th>服务费</th><th>状态</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="s in stations" :key="s.stationId">
+                    <td>{{ s.stationId }}</td>
+                    <td>{{ s.name }}</td>
+                    <td>{{ s.address }}</td>
+                    <td>{{ s.totalPiles }}</td>
+                    <td>¥{{ s.serviceFee }}</td>
+                    <td><span :class="'badge ' + (s.status === 0 ? 'badge-green' : 'badge-red')">{{ s.status === 0 ? '运营中' : '暂停' }}</span></td>
+                    <td>
+                      <div class="chip-row">
+                        <button class="btn btn-soft" @click="openStationModal(s)">编辑</button>
+                        <button class="btn btn-danger" @click="deleteStation(s.stationId)">删除</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </template>
+
+        <template v-if="page === 'piles'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">充电桩管理</div>
+                <div class="panel-subtitle">支持状态过滤与启停控制</div>
+              </div>
+              <div class="toolbar">
+                <select v-model="pileFilter" @change="loadPiles()">
+                  <option value="">全部状态</option>
+                  <option value="0">空闲</option>
+                  <option value="1">充电中</option>
+                  <option value="2">故障</option>
+                  <option value="3">离线</option>
+                </select>
+                <button class="btn btn-primary" @click="openPileModal(null)">新增充电桩</button>
+              </div>
+            </div>
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr><th>桩编号</th><th>名称</th><th>站点</th><th>额定功率</th><th>当前功率</th><th>状态</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="p in piles" :key="p.pileId">
+                    <td>{{ p.pileId }}</td>
+                    <td>{{ p.pileName }}</td>
+                    <td>{{ p.stationId }}</td>
+                    <td>{{ p.powerRating }} kW</td>
+                    <td>{{ p.currentPower || 0 }} kW</td>
+                    <td>
+                      <span :class="'badge ' + pileStatusBadge(p.status)">{{ statusMap[p.status] }}</span>
+                    </td>
+                    <td>
+                      <div class="chip-row">
+                        <button class="btn btn-soft" @click="togglePileStatus(p)">{{ p.status === 0 ? '停用' : '启用' }}</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </template>
+
+        <template v-if="page === 'pricing'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">计费规则管理</div>
+                <div class="panel-subtitle">按站点配置峰平谷时段电价</div>
+              </div>
+              <div class="toolbar">
+                <select v-model="pricingStationId" @change="loadPricing()">
+                  <option value="">选择站点</option>
+                  <option v-for="s in pricingStations" :key="s.stationId" :value="s.stationId">{{ s.name }}</option>
+                </select>
+                <button class="btn btn-primary" @click="openRuleModal()" :disabled="!pricingStationId">新增规则</button>
+              </div>
+            </div>
+            <div class="table-shell" v-if="pricingRules.length">
+              <table>
+                <thead>
+                  <tr><th>时段</th><th>开始</th><th>结束</th><th>电价</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in pricingRules" :key="r.id">
+                    <td>{{ r.periodName }}</td>
+                    <td>{{ r.startHour }}:00</td>
+                    <td>{{ r.endHour }}:00</td>
+                    <td>¥{{ r.pricePerKwh }}</td>
+                    <td><button class="btn btn-danger" @click="deleteRule(r.id)">删除</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="empty" v-else-if="pricingStationId">当前站点还没有自定义计费规则。</div>
+            <div class="empty" v-else>先选择一个站点。</div>
+          </section>
+        </template>
+
+        <template v-if="page === 'alerts'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">告警管理</div>
+                <div class="panel-subtitle">处理离线、异常电压和中断告警</div>
+              </div>
+            </div>
+            <div v-if="alerts.length === 0" class="empty">暂无未处理告警</div>
+            <div v-for="a in alerts" :key="a.id" class="audit-item">
+              <div class="audit-top">
+                <div class="chip-row">
+                  <span :class="'badge ' + alertBadge(a.alertType)">{{ a.alertType }}</span>
+                  <span>{{ a.message }}</span>
+                </div>
+                <button class="btn btn-primary" @click="resolveAlert(a.id)">处理</button>
+              </div>
+              <div class="audit-meta">{{ a.createTime }}</div>
+            </div>
+          </section>
+        </template>
+
+        <template v-if="page === 'admins'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">管理员账号</div>
+                <div class="panel-subtitle">仅 `SUPER_ADMIN` 可创建、停用或重置管理员密码</div>
+              </div>
+              <button class="btn btn-primary" @click="openAdminModal()" :disabled="!canManageAdmins">新增管理员</button>
+            </div>
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>用户名</th><th>显示名</th><th>角色</th><th>状态</th><th>最近登录</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="admin in adminAccounts" :key="admin.id">
+                    <td>{{ admin.id }}</td>
+                    <td>{{ admin.username }}</td>
+                    <td>{{ admin.displayName }}</td>
+                    <td><span class="badge badge-blue">{{ admin.roleCode }}</span></td>
+                    <td><span :class="'badge ' + (admin.status === 0 ? 'badge-green' : 'badge-red')">{{ admin.status === 0 ? '启用' : '停用' }}</span></td>
+                    <td>{{ admin.lastLoginTime || '--' }}</td>
+                    <td>
+                      <div class="chip-row">
+                        <button class="btn btn-soft" :disabled="!canManageAdmins" @click="toggleAdminStatus(admin)">{{ admin.status === 0 ? '停用' : '启用' }}</button>
+                        <button class="btn btn-danger" :disabled="!canManageAdmins" @click="openResetPasswordModal(admin)">重置密码</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </template>
+
+        <template v-if="page === 'audit'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">审计日志</div>
+                <div class="panel-subtitle">管理员关键操作留痕</div>
+              </div>
+            </div>
+            <div v-if="auditLogs.length === 0" class="empty">暂无审计日志</div>
+            <div v-for="log in auditLogs" :key="log.id" class="audit-item">
+              <div class="audit-top">
+                <div class="chip-row">
+                  <span class="badge badge-blue">{{ log.action }}</span>
+                  <span>{{ log.adminUsername }}</span>
+                </div>
+                <div class="audit-meta">{{ log.createTime }}</div>
+              </div>
+              <div class="audit-meta">对象：{{ log.targetType }} / {{ log.targetId || '--' }}</div>
+              <div class="audit-meta" v-if="log.detailJson">明细：{{ log.detailJson }}</div>
+            </div>
+          </section>
+        </template>
+      </main>
+    </div>
+
+    <div class="modal-overlay" v-if="showStationModal" @click.self="showStationModal = false">
+      <div class="modal">
+        <div class="modal-title">{{ editingStation ? '编辑站点' : '新增站点' }}</div>
+        <div class="form-grid">
+          <div class="form-group"><label>站点编号</label><input v-model="stationForm.stationId" :disabled="!!editingStation"></div>
+          <div class="form-group"><label>站点名称</label><input v-model="stationForm.name"></div>
+          <div class="form-group"><label>纬度</label><input v-model.number="stationForm.latitude" type="number" step="0.0001"></div>
+          <div class="form-group"><label>经度</label><input v-model.number="stationForm.longitude" type="number" step="0.0001"></div>
+          <div class="form-group"><label>总桩数</label><input v-model.number="stationForm.totalPiles" type="number"></div>
+          <div class="form-group"><label>服务费</label><input v-model.number="stationForm.serviceFee" type="number" step="0.01"></div>
+        </div>
+        <div class="form-group"><label>地址</label><input v-model="stationForm.address"></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="showStationModal = false">取消</button>
+          <button class="btn btn-primary" @click="saveStation">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showPileModal" @click.self="showPileModal = false">
+      <div class="modal">
+        <div class="modal-title">{{ editingPile ? '编辑充电桩' : '新增充电桩' }}</div>
+        <div class="form-grid">
+          <div class="form-group"><label>桩编号</label><input v-model="pileForm.pileId"></div>
+          <div class="form-group"><label>名称</label><input v-model="pileForm.pileName"></div>
+          <div class="form-group"><label>所属站点</label><select v-model="pileForm.stationId"><option v-for="s in stations" :key="s.stationId" :value="s.stationId">{{ s.name }}</option></select></div>
+          <div class="form-group"><label>额定功率</label><input v-model.number="pileForm.powerRating" type="number" step="0.1"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="showPileModal = false">取消</button>
+          <button class="btn btn-primary" @click="savePile">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showRuleModal" @click.self="showRuleModal = false">
+      <div class="modal">
+        <div class="modal-title">新增计费规则</div>
+        <div class="form-grid">
+          <div class="form-group"><label>时段类型</label><select v-model="ruleForm.periodName"><option value="峰">峰</option><option value="平">平</option><option value="谷">谷</option></select></div>
+          <div class="form-group"><label>电价</label><input v-model.number="ruleForm.pricePerKwh" type="number" step="0.01"></div>
+          <div class="form-group"><label>开始小时</label><input v-model.number="ruleForm.startHour" type="number" min="0" max="23"></div>
+          <div class="form-group"><label>结束小时</label><input v-model.number="ruleForm.endHour" type="number" min="0" max="23"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="showRuleModal = false">取消</button>
+          <button class="btn btn-primary" @click="saveRule">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showAdminModal" @click.self="showAdminModal = false">
+      <div class="modal">
+        <div class="modal-title">新增管理员</div>
+        <div class="form-grid">
+          <div class="form-group"><label>用户名</label><input v-model.trim="adminForm.username"></div>
+          <div class="form-group"><label>显示名</label><input v-model.trim="adminForm.displayName"></div>
+          <div class="form-group"><label>角色</label><select v-model="adminForm.roleCode"><option value="SUPER_ADMIN">SUPER_ADMIN</option><option value="OPS">OPS</option><option value="FINANCE">FINANCE</option><option value="CSR">CSR</option></select></div>
+          <div class="form-group"><label>初始密码</label><input v-model="adminForm.password" type="password"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="showAdminModal = false">取消</button>
+          <button class="btn btn-primary" @click="createAdminAccount">创建</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showResetPasswordModal" @click.self="closeResetPasswordModal">
+      <div class="modal">
+        <div class="modal-title">重置管理员密码</div>
+        <div class="form-group"><label>管理员</label><input :value="selectedAdmin ? selectedAdmin.username : ''" disabled></div>
+        <div class="form-group"><label>新密码</label><input v-model="resetPasswordForm.newPassword" type="password"></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeResetPasswordModal">取消</button>
+          <button class="btn btn-primary" @click="resetAdminPassword">提交</button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+const API = window.localStorage.getItem('ev-admin-api-base') || 'http://localhost:8080';
+const STORAGE_KEY = 'ev-admin-auth';
+
+async function request(url, method = 'GET', data = null, token = '') {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const options = { method, headers };
+  if (data) options.body = JSON.stringify(data);
+
+  try {
+    const res = await fetch(API + url, options);
+    const json = await res.json();
+    if (res.status === 401) throw new Error(json.message || '未授权');
+    return json;
+  } catch (error) {
+    return { code: 500, message: error.message || '请求失败', data: null };
+  }
+}
+
+createApp({
+  setup() {
+    const auth = reactive({
+      ready: false,
+      loading: false,
+      loggedIn: false,
+      token: '',
+      profile: null,
+      error: ''
+    });
+    const loginForm = reactive({ username: 'superadmin', password: 'Admin@123456' });
+
+    const page = ref('dashboard');
+    const dash = reactive({ todayOrders: 0, todayRevenue: '0.00', totalPiles: 0, idlePiles: 0, chargingPiles: 0, faultPiles: 0, offlinePiles: 0 });
+    const monthlyReport = ref({ dailyTrends: [] });
+    const hourlyUsage = ref([]);
+    const stationRevenue = ref([]);
+    const stations = ref([]);
+    const piles = ref([]);
+    const pileFilter = ref('');
+    const pricingStationId = ref('');
+    const pricingStations = ref([]);
+    const pricingRules = ref([]);
+    const alerts = ref([]);
+    const adminAccounts = ref([]);
+    const auditLogs = ref([]);
+
+    const showStationModal = ref(false);
+    const editingStation = ref(null);
+    const stationForm = reactive({ stationId: '', name: '', address: '', latitude: 22.54, longitude: 113.95, totalPiles: 10, serviceFee: 0.30, status: 0 });
+
+    const showPileModal = ref(false);
+    const editingPile = ref(null);
+    const pileForm = reactive({ pileId: '', pileName: '', stationId: '', powerRating: 60, status: 0 });
+
+    const showRuleModal = ref(false);
+    const ruleForm = reactive({ periodName: '峰', startHour: 8, endHour: 12, pricePerKwh: 1.20 });
+
+    const showAdminModal = ref(false);
+    const adminForm = reactive({ username: '', displayName: '', roleCode: 'OPS', password: '' });
+
+    const showResetPasswordModal = ref(false);
+    const selectedAdmin = ref(null);
+    const resetPasswordForm = reactive({ newPassword: '' });
+
+    const navItems = [
+      { key: 'dashboard', label: '运营看板', icon: '▣', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
+      { key: 'stations', label: '站点管理', icon: '⌂', roles: ['SUPER_ADMIN', 'OPS'] },
+      { key: 'piles', label: '充电桩管理', icon: '▥', roles: ['SUPER_ADMIN', 'OPS'] },
+      { key: 'pricing', label: '计费规则', icon: '¥', roles: ['SUPER_ADMIN', 'OPS'] },
+      { key: 'alerts', label: '告警中心', icon: '!', roles: ['SUPER_ADMIN', 'OPS', 'CSR'] },
+      { key: 'admins', label: '管理员账号', icon: '@', roles: ['SUPER_ADMIN'] },
+      { key: 'audit', label: '审计日志', icon: '#', roles: ['SUPER_ADMIN'] }
+    ];
+
+    const statusMap = { 0: '空闲', 1: '充电中', 2: '故障', 3: '离线' };
+    const pageMeta = {
+      dashboard: ['运营看板', '充电业务整体运行状态'],
+      stations: ['站点管理', '维护站点资料与服务费'],
+      piles: ['充电桩管理', '查看与控制桩状态'],
+      pricing: ['计费规则', '按站点维护峰平谷计费'],
+      alerts: ['告警中心', '处理实时设备告警'],
+      admins: ['管理员账号', '创建、停用与重置管理员密码'],
+      audit: ['审计日志', '查看关键后台操作留痕']
+    };
+
+    const visibleNav = computed(() =>
+      navItems.filter(item => auth.profile && item.roles.includes(auth.profile.roleCode))
+    );
+    const currentPageTitle = computed(() => pageMeta[page.value]?.[0] || '后台');
+    const currentPageSubtitle = computed(() => pageMeta[page.value]?.[1] || '');
+    const canManageAdmins = computed(() => auth.profile?.roleCode === 'SUPER_ADMIN');
+
+    let pileChart = null;
+
+    function persistAuth() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: auth.token, profile: auth.profile }));
+    }
+
+    function restoreAuth() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.token && saved.profile) {
+          auth.token = saved.token;
+          auth.profile = saved.profile;
+          auth.loggedIn = true;
+        }
+      } catch (_) {}
+    }
+
+    async function login() {
+      auth.loading = true;
+      auth.error = '';
+      const res = await request('/api/admin/login', 'POST', loginForm);
+      auth.loading = false;
+      if (res.code !== 200 || !res.data) {
+        auth.error = res.message || '登录失败';
+        return;
+      }
+      auth.token = res.data.token;
+      auth.profile = res.data.profile;
+      auth.loggedIn = true;
+      persistAuth();
+      await refreshCurrentPage();
+    }
+
+    async function loadAdminMe() {
+      const res = await request('/api/admin/me', 'GET', null, auth.token);
+      if (res.code === 200 && res.data) {
+        auth.profile = res.data;
+        persistAuth();
+      }
+    }
+
+    function logout() {
+      auth.loggedIn = false;
+      auth.token = '';
+      auth.profile = null;
+      auth.error = '';
+      localStorage.removeItem(STORAGE_KEY);
+      page.value = 'dashboard';
+    }
+
+    async function guarded(url, method = 'GET', data = null) {
+      const res = await request(url, method, data, auth.token);
+      if (res.code === 500 && res.message === '未授权') {
+        logout();
+      }
+      return res;
+    }
+
+    async function loadDashboard() {
+      const today = new Date();
+      const date = formatDate(today);
+      const month = date.slice(0, 7);
+      const startDate = formatDate(new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000));
+      const [dashRes, monthlyRes, hourlyRes, stationRes] = await Promise.all([
+        guarded('/api/admin/dashboard'),
+        guarded(`/api/admin/finance/monthly?month=${month}`),
+        guarded(`/api/admin/finance/hourly-usage?date=${date}`),
+        guarded(`/api/admin/finance/station-revenue?startDate=${startDate}&endDate=${date}`)
+      ]);
+      if (dashRes.code === 200 && dashRes.data) {
+        Object.assign(dash, dashRes.data);
+        dash.todayRevenue = Number(dashRes.data.todayRevenue || 0).toFixed(2);
+      }
+      monthlyReport.value = monthlyRes.code === 200 && monthlyRes.data ? monthlyRes.data : { dailyTrends: [] };
+      hourlyUsage.value = hourlyRes.code === 200 && hourlyRes.data ? hourlyRes.data : [];
+      stationRevenue.value = stationRes.code === 200 && stationRes.data ? stationRes.data.slice(0, 5) : [];
+      await nextTick();
+      renderChart();
+      renderFinanceCharts();
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById('pileChart');
+      if (!canvas) return;
+      if (pileChart) pileChart.destroy();
+      pileChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['空闲', '充电中', '故障', '离线'],
+          datasets: [{
+            data: [dash.idlePiles, dash.chargingPiles, dash.faultPiles, dash.offlinePiles],
+            backgroundColor: ['#16a34a', '#2563eb', '#dc2626', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function renderFinanceCharts() {
+      const revenueCanvas = document.getElementById('revenueChart');
+      if (revenueCanvas) {
+        if (revenueChart) revenueChart.destroy();
+        const trends = monthlyReport.value.dailyTrends || [];
+        revenueChart = new Chart(revenueCanvas, {
+          type: 'line',
+          data: {
+            labels: trends.map(item => item.date.slice(5)),
+            datasets: [
+              {
+                label: '??',
+                data: trends.map(item => Number(item.revenue || 0)),
+                borderColor: '#0f766e',
+                backgroundColor: 'rgba(15, 118, 110, .12)',
+                tension: .35,
+                fill: true
+              },
+              {
+                label: '???',
+                data: trends.map(item => Number(item.orders || 0)),
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, .1)',
+                yAxisID: 'orders',
+                tension: .35
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom' } },
+            scales: { orders: { position: 'right', grid: { drawOnChartArea: false } } }
+          }
+        });
+      }
+
+      const hourlyCanvas = document.getElementById('hourlyChart');
+      if (hourlyCanvas) {
+        if (hourlyChart) hourlyChart.destroy();
+        const usage = hourlyUsage.value || [];
+        hourlyChart = new Chart(hourlyCanvas, {
+          type: 'bar',
+          data: {
+            labels: usage.map(item => `${String(item.hour).padStart(2, '0')}:00`),
+            datasets: [
+              {
+                label: '???(kWh)',
+                data: usage.map(item => Number(item.totalEnergy || 0)),
+                backgroundColor: '#14b8a6'
+              },
+              {
+                label: '???(%)',
+                data: usage.map(item => Number(item.utilizationRate || 0)),
+                type: 'line',
+                borderColor: '#f59e0b',
+                yAxisID: 'rate',
+                tension: .25
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { rate: { position: 'right', grid: { drawOnChartArea: false } } }
+          }
+        });
+      }
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatMoney(value) {
+      return Number(value || 0).toFixed(2);
+    }
+
+    async function loadStations() {
+      const res = await guarded('/api/station/list');
+      if (res.code === 200) stations.value = res.data || [];
+    }
+
+    function openStationModal(station) {
+      editingStation.value = station;
+      Object.assign(stationForm, station || { stationId: '', name: '', address: '', latitude: 22.54, longitude: 113.95, totalPiles: 10, serviceFee: 0.30, status: 0 });
+      showStationModal.value = true;
+    }
+
+    async function saveStation() {
+      const url = editingStation.value ? `/api/station/${editingStation.value.stationId}` : '/api/station';
+      const method = editingStation.value ? 'PUT' : 'POST';
+      const res = await guarded(url, method, stationForm);
+      if (res.code === 200) {
+        showStationModal.value = false;
+        loadStations();
+      } else {
+        alert(res.message);
+      }
+    }
+
+    async function deleteStation(id) {
+      if (!confirm(`确认删除站点 ${id} 吗？`)) return;
+      const res = await guarded(`/api/station/${id}`, 'DELETE');
+      if (res.code === 200) loadStations();
+    }
+
+    async function loadPiles() {
+      const query = pileFilter.value ? `?status=${pileFilter.value}` : '';
+      const res = await guarded(`/api/charge/piles${query}`);
+      if (res.code === 200) piles.value = res.data || [];
+    }
+
+    function openPileModal(pile) {
+      editingPile.value = pile;
+      Object.assign(pileForm, pile || { pileId: '', pileName: '', stationId: '', powerRating: 60, status: 0 });
+      showPileModal.value = true;
+    }
+
+    async function savePile() {
+      const res = await guarded('/api/station/pile', 'POST', pileForm);
+      if (res.code === 200) {
+        showPileModal.value = false;
+        loadPiles();
+      } else {
+        alert(res.message);
+      }
+    }
+
+    async function togglePileStatus(pile) {
+      const nextStatus = pile.status === 0 ? 3 : 0;
+      const res = await guarded(`/api/station/pile/${pile.pileId}/status`, 'PUT', { status: nextStatus });
+      if (res.code === 200) loadPiles();
+    }
+
+    async function loadPricingStations() {
+      const res = await guarded('/api/station/list');
+      if (res.code === 200) pricingStations.value = res.data || [];
+    }
+
+    async function loadPricing() {
+      if (!pricingStationId.value) {
+        pricingRules.value = [];
+        return;
+      }
+      const res = await guarded(`/api/admin/pricing/${pricingStationId.value}`);
+      if (res.code === 200) pricingRules.value = res.data || [];
+    }
+
+    function openRuleModal() {
+      Object.assign(ruleForm, { periodName: '峰', startHour: 8, endHour: 12, pricePerKwh: 1.20 });
+      showRuleModal.value = true;
+    }
+
+    async function saveRule() {
+      const res = await guarded('/api/admin/pricing', 'POST', { ...ruleForm, stationId: pricingStationId.value });
+      if (res.code === 200) {
+        showRuleModal.value = false;
+        loadPricing();
+      } else {
+        alert(res.message);
+      }
+    }
+
+    async function deleteRule(id) {
+      const res = await guarded(`/api/admin/pricing/${id}`, 'DELETE');
+      if (res.code === 200) loadPricing();
+    }
+
+    async function loadAlerts() {
+      const res = await guarded('/api/admin/alerts');
+      if (res.code === 200) alerts.value = res.data || [];
+    }
+
+    async function resolveAlert(id) {
+      const res = await guarded(`/api/admin/alerts/${id}/resolve`, 'POST');
+      if (res.code === 200) loadAlerts();
+    }
+
+    async function loadAdminAccounts() {
+      const res = await guarded('/api/admin/user/admin-accounts');
+      if (res.code === 200 && res.data) adminAccounts.value = res.data.admins || [];
+    }
+
+    function openAdminModal() {
+      Object.assign(adminForm, { username: '', displayName: '', roleCode: 'OPS', password: '' });
+      showAdminModal.value = true;
+    }
+
+    async function createAdminAccount() {
+      const res = await guarded('/api/admin/user/admin-accounts', 'POST', adminForm);
+      if (res.code === 200) {
+        showAdminModal.value = false;
+        loadAdminAccounts();
+      } else {
+        alert(res.message);
+      }
+    }
+
+    async function toggleAdminStatus(admin) {
+      const status = admin.status === 0 ? 1 : 0;
+      const res = await guarded(`/api/admin/user/admin-accounts/${admin.id}/status`, 'POST', { status });
+      if (res.code === 200) loadAdminAccounts();
+      else alert(res.message);
+    }
+
+    function openResetPasswordModal(admin) {
+      selectedAdmin.value = admin;
+      resetPasswordForm.newPassword = '';
+      showResetPasswordModal.value = true;
+    }
+
+    function closeResetPasswordModal() {
+      showResetPasswordModal.value = false;
+      selectedAdmin.value = null;
+      resetPasswordForm.newPassword = '';
+    }
+
+    async function resetAdminPassword() {
+      if (!selectedAdmin.value) return;
+      const res = await guarded(`/api/admin/user/admin-accounts/${selectedAdmin.value.id}/reset-password`, 'POST', resetPasswordForm);
+      if (res.code === 200) {
+        closeResetPasswordModal();
+        alert('管理员密码已重置');
+      } else {
+        alert(res.message);
+      }
+    }
+
+    async function loadAuditLogs() {
+      const res = await guarded('/api/admin/audit/list');
+      if (res.code === 200 && res.data) auditLogs.value = res.data.logs || [];
+    }
+
+    function switchPage(nextPage) {
+      page.value = nextPage;
+      refreshCurrentPage();
+    }
+
+    async function refreshCurrentPage() {
+      if (!auth.loggedIn) return;
+      const loaders = {
+        dashboard: async () => { await loadDashboard(); },
+        stations: async () => { await loadStations(); },
+        piles: async () => { await Promise.all([loadPiles(), loadStations()]); },
+        pricing: async () => { await Promise.all([loadPricingStations(), loadPricing()]); },
+        alerts: async () => { await loadAlerts(); },
+        admins: async () => { await loadAdminAccounts(); },
+        audit: async () => { await loadAuditLogs(); }
+      };
+      if (loaders[page.value]) await loaders[page.value]();
+    }
+
+    function alertBadge(type) {
+      if (type === 'OFFLINE') return 'badge-gray';
+      if (type === 'OVER_VOLTAGE') return 'badge-red';
+      return 'badge-yellow';
+    }
+
+    function pileStatusBadge(status) {
+      if (status === 0) return 'badge-green';
+      if (status === 1) return 'badge-blue';
+      if (status === 2) return 'badge-red';
+      return 'badge-gray';
+    }
+
+    onMounted(async () => {
+      restoreAuth();
+      auth.ready = true;
+      if (auth.loggedIn) {
+        await loadAdminMe();
+        await refreshCurrentPage();
+      }
+    });
+
+    return {
+      auth,
+      loginForm,
+      page,
+      dash,
+      monthlyReport,
+      hourlyUsage,
+      stationRevenue,
+      stations,
+      piles,
+      pileFilter,
+      pricingStationId,
+      pricingStations,
+      pricingRules,
+      alerts,
+      adminAccounts,
+      auditLogs,
+      visibleNav,
+      currentPageTitle,
+      currentPageSubtitle,
+      canManageAdmins,
+      statusMap,
+      showStationModal,
+      editingStation,
+      stationForm,
+      showPileModal,
+      editingPile,
+      pileForm,
+      showRuleModal,
+      ruleForm,
+      showAdminModal,
+      adminForm,
+      showResetPasswordModal,
+      selectedAdmin,
+      resetPasswordForm,
+      login,
+      logout,
+      switchPage,
+      refreshCurrentPage,
+      loadAdminMe,
+      formatMoney,
+      openStationModal,
+      saveStation,
+      deleteStation,
+      openPileModal,
+      savePile,
+      togglePileStatus,
+      openRuleModal,
+      saveRule,
+      deleteRule,
+      resolveAlert,
+      openAdminModal,
+      createAdminAccount,
+      toggleAdminStatus,
+      openResetPasswordModal,
+      closeResetPasswordModal,
+      resetAdminPassword,
+      alertBadge,
+      pileStatusBadge
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

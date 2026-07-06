@@ -1,0 +1,57 @@
+# 临时开发配置（使用 H2 内存数据库）
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:ev_charging;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: 
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+evcharging:
+  auth:
+    token-secret: dev-token-secret-change-before-production
+    token-ttl-seconds: 604800
+    wechat:
+      app-id: ${WECHAT_APP_ID:}
+      secret: ${WECHAT_APP_SECRET:}
+      mock-enabled: true
+      phone-number-mock: 13800138000
+    admin:
+      bootstrap-username: superadmin
+      bootstrap-password: Admin@123456
+      bootstrap-display-name: 本地管理员
+      bootstrap-role-code: SUPER_ADMIN
+
+# 禁用 MQTT（开发环境可选）
+mqtt:
+  enabled: false
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.evcharging.app: INFO
+    org.springframework.integration.mqtt: WARN

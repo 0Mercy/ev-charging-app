@@ -1,0 +1,83 @@
+<view class="reserve-page">
+  <view class="page-head">
+    <text class="page-title">充电预约</text>
+    <text class="page-subtitle">为指定充电桩预留时间段</text>
+  </view>
+
+  <view class="tab-bar">
+    <view class="tab-item {{activeTab === 'list' ? 'active' : ''}}" bindtap="switchTab" data-tab="list">我的预约</view>
+    <view class="tab-item {{activeTab === 'create' ? 'active' : ''}}" bindtap="switchTab" data-tab="create">新建预约</view>
+  </view>
+
+  <scroll-view class="content" scroll-y="true" wx:if="{{activeTab === 'list'}}">
+    <view wx:if="{{reservations.length === 0}}" class="empty-state">
+      <text class="empty-icon">□</text>
+      <text class="empty-text">暂无预约记录</text>
+    </view>
+
+    <view class="resv-card" wx:for="{{reservations}}" wx:key="id">
+      <view class="card-head">
+        <view>
+          <text class="pile-name">{{pileName || item.pileId}}</text>
+          <text class="time-range">{{item.reserveStart}} ~ {{item.reserveEnd}}</text>
+        </view>
+        <view class="status-badge" style="background-color: {{statusColors[item.status]}}20; color: {{statusColors[item.status]}};">
+          {{statusTexts[item.status]}}
+        </view>
+      </view>
+      <text class="remark" wx:if="{{item.remark}}">备注：{{item.remark}}</text>
+      <button class="cancel-btn" wx:if="{{item.status === 0}}" bindtap="cancelReservation" data-id="{{item.id}}">取消预约</button>
+    </view>
+  </scroll-view>
+
+  <scroll-view class="content" scroll-y="true" wx:if="{{activeTab === 'create'}}">
+    <view class="form-card">
+      <view class="form-item">
+        <text class="form-label">充电桩</text>
+        <text class="form-value">{{pileId || '请从站点页面选择'}}</text>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">预约日期</text>
+        <picker mode="date" value="{{reserveDate}}" start="{{reserveDate}}" bindchange="onDateChange">
+          <view class="picker-val">{{reserveDate}}</view>
+        </picker>
+      </view>
+
+      <view class="time-grid">
+        <view class="form-item">
+          <text class="form-label">开始时间</text>
+          <view class="time-picker">
+            <picker mode="selector" range="{{hours}}" value="{{startHour}}" bindchange="onStartHourChange">
+              <text class="time-val">{{startHour}}时</text>
+            </picker>
+            <text>:</text>
+            <picker mode="selector" range="{{minutes}}" value="{{startMinuteIndex}}" bindchange="onStartMinChange">
+              <text class="time-val">{{minutes[startMinuteIndex]}}分</text>
+            </picker>
+          </view>
+        </view>
+        <view class="form-item">
+          <text class="form-label">结束时间</text>
+          <view class="time-picker">
+            <picker mode="selector" range="{{hours}}" value="{{endHour}}" bindchange="onEndHourChange">
+              <text class="time-val">{{endHour}}时</text>
+            </picker>
+            <text>:</text>
+            <picker mode="selector" range="{{minutes}}" value="{{endMinuteIndex}}" bindchange="onEndMinChange">
+              <text class="time-val">{{minutes[endMinuteIndex]}}分</text>
+            </picker>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">备注</text>
+        <input class="form-input" placeholder="例如：请保留靠近出口车位" value="{{remark}}" bindinput="onRemarkInput" />
+      </view>
+    </view>
+
+    <button class="btn-primary submit-btn" bindtap="submitReservation">确认预约</button>
+    <text class="tip-text">预约仅保留至结束时间，超时将自动取消</text>
+  </scroll-view>
+</view>

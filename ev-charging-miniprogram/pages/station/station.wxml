@@ -1,0 +1,154 @@
+<view class="station-page">
+  <view class="station-hero">
+    <view class="hero-top">
+      <view class="station-copy">
+        <text class="station-name">{{station.name || '充电站'}}</text>
+        <text class="station-address">{{station.address || '暂无地址'}}</text>
+      </view>
+      <view class="favorite-button {{isFavorited ? 'active' : ''}}" bindtap="toggleFavorite">
+        <text>{{isFavorited ? '★' : '☆'}}</text>
+      </view>
+    </view>
+
+    <view class="hero-metrics">
+      <view class="hero-metric">
+        <text class="metric-value">{{pileStats.available}}</text>
+        <text class="metric-label">空闲桩</text>
+      </view>
+      <view class="hero-metric">
+        <text class="metric-value">{{station.totalPiles || piles.length}}</text>
+        <text class="metric-label">总桩数</text>
+      </view>
+      <view class="hero-metric">
+        <text class="metric-value">{{reviewCount > 0 ? avgRating : '--'}}</text>
+        <text class="metric-label">评分</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="quick-actions">
+    <button class="action-btn primary" bindtap="navigateToStation">导航前往</button>
+    <button class="action-btn" bindtap="showReview">写评价</button>
+  </view>
+
+  <view class="section-card pricing-card">
+    <view class="section-title-row">
+      <view>
+        <text class="section-title">计费规则</text>
+        <text class="section-subtitle">峰平谷分时电价 + 服务费</text>
+      </view>
+      <text class="service-fee">服务费 ¥{{station.serviceFee || '0.30'}}/度</text>
+    </view>
+
+    <view class="price-grid" wx:if="{{pricingRules.length > 0}}">
+      <view class="price-item" wx:for="{{pricingRules}}" wx:key="id">
+        <text class="period-dot {{item.periodName === '峰' ? 'peak' : item.periodName === '平' ? 'flat' : 'valley'}}"></text>
+        <view class="price-copy">
+          <text class="period-name">{{item.periodName}}时</text>
+          <text class="period-time">{{item.startHour}}:00-{{item.endHour}}:00</text>
+        </view>
+        <text class="period-price">¥{{item.pricePerKwh}}</text>
+      </view>
+    </view>
+
+    <view wx:else class="default-price">
+      默认电价：峰 ¥1.20 / 平 ¥0.85 / 谷 ¥0.45
+    </view>
+  </view>
+
+  <view class="section-card">
+    <view class="section-title-row">
+      <view>
+        <text class="section-title">充电桩状态</text>
+        <text class="section-subtitle">点击空闲桩可直接进入充电</text>
+      </view>
+      <view class="state-summary">
+        <text>{{pileStats.available}} 可用</text>
+      </view>
+    </view>
+
+    <view class="legend-row">
+      <view class="legend-item"><text class="legend-dot idle"></text><text>空闲</text></view>
+      <view class="legend-item"><text class="legend-dot charging"></text><text>充电中</text></view>
+      <view class="legend-item"><text class="legend-dot fault"></text><text>故障</text></view>
+      <view class="legend-item"><text class="legend-dot offline"></text><text>离线</text></view>
+    </view>
+
+    <view class="piles-grid">
+      <view
+        class="pile-card {{item.statusClass}}"
+        wx:for="{{piles}}"
+        wx:key="pileId"
+        bindtap="handlePileTap"
+        data-id="{{item.pileId}}"
+        data-status="{{item.status}}"
+      >
+        <view class="pile-topline">
+          <text class="pile-status-dot"></text>
+          <text class="pile-power">{{item.power}}</text>
+        </view>
+        <text class="pile-name">{{item.name}}</text>
+        <text class="pile-status">{{item.statusText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-card reviews-card">
+    <view class="section-title-row">
+      <view>
+        <text class="section-title">用户评价</text>
+        <text class="section-subtitle">{{reviewCount}} 条评价</text>
+      </view>
+      <view class="rating-pill" wx:if="{{reviewCount > 0}}">
+        <text>★</text>
+        <text>{{avgRating}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{reviews.length > 0}}">
+      <view class="review-item" wx:for="{{reviews}}" wx:for-item="review" wx:key="id">
+        <view class="review-top">
+          <view class="stars-small">
+            <text
+              wx:for="{{starList}}"
+              wx:for-item="star"
+              wx:key="*this"
+              class="{{review.rating >= star ? 'on' : ''}}"
+            >★</text>
+          </view>
+          <text class="review-time">{{review.createTime}}</text>
+        </view>
+        <text class="review-content" wx:if="{{review.content}}">{{review.content}}</text>
+      </view>
+    </view>
+
+    <view wx:else class="review-empty">
+      <text>暂无评价，完成一次充电后可以补充体验反馈。</text>
+    </view>
+  </view>
+
+  <view class="modal-mask" wx:if="{{showReviewForm}}" bindtap="hideReview"></view>
+  <view class="review-modal" wx:if="{{showReviewForm}}">
+    <text class="modal-title">写评价</text>
+    <view class="rating-picker">
+      <text
+        wx:for="{{starList}}"
+        wx:key="*this"
+        bindtap="setRating"
+        data-rating="{{item}}"
+        class="{{reviewRating >= item ? 'active' : ''}}"
+      >★</text>
+    </view>
+    <textarea
+      class="review-textarea"
+      placeholder="说说你的充电体验..."
+      value="{{reviewContent}}"
+      bindinput="onReviewInput"
+      maxlength="500"
+    />
+    <view class="modal-actions">
+      <button class="modal-btn secondary" bindtap="hideReview">取消</button>
+      <button class="modal-btn primary" bindtap="submitReview">提交</button>
+    </view>
+  </view>
+</view>

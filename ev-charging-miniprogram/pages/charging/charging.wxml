@@ -1,0 +1,123 @@
+<view class="charging-page">
+  <view class="live-hero">
+    <view class="live-top">
+      <view>
+        <text class="eyebrow">LIVE SESSION</text>
+        <text class="hero-title">正在充电</text>
+      </view>
+      <view class="live-chip">实时</view>
+    </view>
+
+    <view class="energy-panel">
+      <view class="energy-ring">
+        <view class="ring-glow"></view>
+        <text class="energy-value">{{realtimeData.energy || '0.00'}}</text>
+        <text class="energy-unit">kWh</text>
+        <text class="duration-text">{{realtimeData.duration || '00:00'}}</text>
+      </view>
+    </view>
+
+    <view class="session-meta">
+      <view>
+        <text class="meta-label">充电桩</text>
+        <text class="meta-value">{{pileId}}</text>
+      </view>
+      <view>
+        <text class="meta-label">预估费用</text>
+        <text class="meta-value">¥{{estimatedFee}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="estimate-card" wx:if="{{realtimeData.estimatedMinutes !== null && realtimeData.estimatedMinutes !== undefined}}">
+    <text wx:if="{{realtimeData.estimatedMinutes > 0}}">
+      预计 {{realtimeData.estimatedMinutes}} 分钟后充满
+    </text>
+    <text wx:else>已充满，可以结束充电</text>
+  </view>
+
+  <view class="stats-grid">
+    <view class="stat-box">
+      <text class="stat-label">电压</text>
+      <view class="stat-value-row">
+        <text class="stat-val">{{realtimeData.voltage || '0.0'}}</text>
+        <text class="stat-unit">V</text>
+      </view>
+    </view>
+    <view class="stat-box">
+      <text class="stat-label">电流</text>
+      <view class="stat-value-row">
+        <text class="stat-val">{{realtimeData.current || '0.0'}}</text>
+        <text class="stat-unit">A</text>
+      </view>
+    </view>
+    <view class="stat-box accent">
+      <text class="stat-label">功率</text>
+      <view class="stat-value-row">
+        <text class="stat-val">{{realtimeData.power || '0.0'}}</text>
+        <text class="stat-unit">kW</text>
+      </view>
+    </view>
+    <view class="stat-box accent">
+      <text class="stat-label">当前电价</text>
+      <view class="stat-value-row">
+        <text class="stat-val">{{currentPrice}}</text>
+        <text class="stat-unit">元/度</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="action-section">
+    <button class="btn-danger stop-btn" bindtap="stopCharging">结束充电并结算</button>
+  </view>
+
+  <view class="modal-overlay" wx:if="{{showBillModal}}">
+    <view class="bill-modal">
+      <view class="modal-handle"></view>
+      <view class="modal-header">
+        <text class="modal-title">充电完成</text>
+        <text class="total-fee">¥{{billData.totalFee}}</text>
+        <text class="modal-subtitle">订单 {{billData.orderId}}</text>
+      </view>
+
+      <view class="bill-details">
+        <view class="bill-item">
+          <text>充电电量</text>
+          <text>{{billData.energy}} 度</text>
+        </view>
+        <view class="bill-item">
+          <text>充电时长</text>
+          <text>{{billData.duration}}</text>
+        </view>
+        <view class="bill-item">
+          <text>电费</text>
+          <text>¥{{billData.energyFee}}</text>
+        </view>
+        <view class="bill-item">
+          <text>服务费</text>
+          <text>¥{{billData.serviceFee}}</text>
+        </view>
+      </view>
+
+      <view
+        wx:if="{{billData.billingDetail && billData.billingDetail.periods && billData.billingDetail.periods.length > 0}}"
+        class="period-panel"
+      >
+        <text class="period-title">分时计费明细</text>
+        <view class="period-item" wx:for="{{billData.billingDetail.periods}}" wx:key="period">
+          <view>
+            <text class="period-name">{{item.period}}时</text>
+            <text class="period-sub">{{item.kwh}} 度 × ¥{{item.unitPrice}}</text>
+          </view>
+          <text class="period-fee">¥{{item.fee}}</text>
+        </view>
+      </view>
+
+      <view class="carbon-tip" wx:if="{{billData.carbonEmission > 0}}">
+        <text>本次约减少碳排放 {{billData.carbonEmission}} kg CO₂</text>
+      </view>
+
+      <button class="btn-primary pay-btn" bindtap="payOrder">立即支付</button>
+    </view>
+  </view>
+</view>

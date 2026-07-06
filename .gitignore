@@ -1,0 +1,32 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Runtime / local state
+.env
+.omo/
+.claude/
+.agents/
+
+# Java / Maven
+**/target/
+**/.mvn/
+*.log
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+
+# Node / frontend temp
+**/node_modules/
+
+# WeChat / local build artifacts
+ev-charging-miniprogram/miniprogram_npm/
+ev-charging-miniprogram/dist/
+
+# Misc
+*.tmp
+*.bak

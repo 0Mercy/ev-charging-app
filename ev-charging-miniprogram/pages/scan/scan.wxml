@@ -1,0 +1,79 @@
+<view class="scan-page">
+  <view class="hero-panel">
+    <view class="scan-glyph">▦</view>
+    <text class="hero-title">输入充电桩编号</text>
+    <text class="hero-subtitle">课程演示中可用手动输入模拟扫码</text>
+  </view>
+
+  <view class="input-card">
+    <text class="field-label">充电桩编号</text>
+    <view class="input-wrapper">
+      <text class="input-prefix">NO.</text>
+      <input
+        class="pile-input"
+        type="text"
+        placeholder="例如 P0001"
+        value="{{inputValue}}"
+        bindinput="onInputChange"
+        confirm-type="search"
+        bindconfirm="queryPile"
+      />
+    </view>
+    <button class="btn-primary query-btn" bindtap="queryPile">查询充电桩</button>
+  </view>
+
+  <view class="tips-grid">
+    <view class="tip-item">
+      <text class="tip-k">峰</text>
+      <text class="tip-v">¥1.20</text>
+    </view>
+    <view class="tip-item">
+      <text class="tip-k">平</text>
+      <text class="tip-v">¥0.85</text>
+    </view>
+    <view class="tip-item">
+      <text class="tip-k">谷</text>
+      <text class="tip-v">¥0.45</text>
+    </view>
+  </view>
+
+  <view class="pile-info" wx:if="{{pileDetail}}">
+    <view class="pile-head">
+      <view>
+        <text class="pile-name">{{pileDetail.name}}</text>
+        <text class="pile-sub">{{pileDetail.stationName}}</text>
+      </view>
+      <view class="status-badge {{pileDetail.status === 0 ? 'idle' : 'busy'}}">
+        {{pileDetail.status === 0 ? '空闲可用' : statusTexts[pileDetail.status]}}
+      </view>
+    </view>
+
+    <view class="info-list">
+      <view class="info-item">
+        <text class="label">额定功率</text>
+        <text class="value">{{pileDetail.power}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">当前时段</text>
+        <text class="value">{{pileDetail.currentPeriod}}</text>
+      </view>
+      <view class="info-item">
+        <text class="label">参考电价</text>
+        <text class="value highlight">¥{{pileDetail.currentPrice}}/度</text>
+      </view>
+    </view>
+
+    <button
+      class="btn-primary start-btn"
+      disabled="{{pileDetail.status !== 0}}"
+      bindtap="startCharging"
+    >开始充电</button>
+
+    <button
+      class="btn-secondary reserve-btn"
+      disabled="{{pileDetail.status !== 0}}"
+      bindtap="goReserve"
+      wx:if="{{pileDetail.status === 0}}"
+    >预约充电</button>
+  </view>
+</view>

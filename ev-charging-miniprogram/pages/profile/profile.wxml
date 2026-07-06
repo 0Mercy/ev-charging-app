@@ -1,0 +1,110 @@
+<view class="profile-page">
+  <view class="profile-hero">
+    <image class="avatar" src="{{userInfo.avatarUrl || 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'}}" mode="aspectFill"></image>
+    <view class="user-copy">
+      <text class="nickname">{{userInfo.nickname || '未登录'}}</text>
+      <text class="user-id" wx:if="{{userInfo.id}}">ID {{userInfo.id}}</text>
+      <text class="user-id" wx:if="{{userInfo.phone}}">{{userInfo.phone}}</text>
+      <button class="phone-btn" wx:if="{{!userInfo.phone}}" open-type="getPhoneNumber" bindgetphonenumber="bindPhone">绑定手机号</button>
+    </view>
+  </view>
+
+  <view class="balance-card">
+    <view>
+      <text class="balance-label">账户余额</text>
+      <text class="balance-amount">¥{{userInfo.balance || '0.00'}}</text>
+    </view>
+    <button class="recharge-btn" bindtap="showRechargeModal">充值</button>
+  </view>
+
+  <view class="stats-row">
+    <view class="stat-card">
+      <text class="stat-number">{{totalOrders}}</text>
+      <text class="stat-label">完成订单</text>
+    </view>
+    <view class="stat-card">
+      <text class="stat-number">{{totalEnergy}}</text>
+      <text class="stat-label">累计 kWh</text>
+    </view>
+    <view class="stat-card">
+      <text class="stat-number">{{totalCarbon}}</text>
+      <text class="stat-label">减排 kg</text>
+    </view>
+  </view>
+
+  <view class="monthly-stats" wx:if="{{monthlyStats}}">
+    <view class="section-head">
+      <view>
+        <text class="section-title">本月统计</text>
+        <text class="section-subtitle">{{monthlyStats.month}}</text>
+      </view>
+      <text class="month-orders">{{monthlyStats.totalOrders}} 单</text>
+    </view>
+
+    <view class="month-grid">
+      <view>
+        <text class="month-label">消费</text>
+        <text class="month-value">¥{{monthlyStats.totalFee}}</text>
+      </view>
+      <view>
+        <text class="month-label">电量</text>
+        <text class="month-value">{{monthlyStats.totalKwh}} kWh</text>
+      </view>
+      <view>
+        <text class="month-label">减排</text>
+        <text class="month-value">{{monthlyStats.totalCarbonReduction}} kg</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="menu-list">
+    <view class="menu-item" bindtap="goToOrders">
+      <view>
+        <text class="menu-title">我的订单</text>
+        <text class="menu-subtitle">查看充电记录与分时账单</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goToFavorites">
+      <view>
+        <text class="menu-title">我的收藏</text>
+        <text class="menu-subtitle">{{favoriteCount}} 个收藏站点</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="showRechargeModal">
+      <view>
+        <text class="menu-title">余额充值</text>
+        <text class="menu-subtitle">模拟支付账户充值</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="mockAction">
+      <view>
+        <text class="menu-title">关于项目</text>
+        <text class="menu-subtitle">课程设计与核心功能说明</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <button class="logout-btn" bindtap="logout" wx:if="{{userInfo}}">退出登录</button>
+
+  <view class="modal-overlay" wx:if="{{showRecharge}}">
+    <view class="recharge-modal">
+      <view class="modal-header">
+        <text class="modal-title">账户充值</text>
+        <text class="close-btn" bindtap="closeRechargeModal">×</text>
+      </view>
+
+      <view class="amount-grid">
+        <view class="amount-item {{rechargeAmount === 50 ? 'active' : ''}}" bindtap="selectAmount" data-amount="50">¥50</view>
+        <view class="amount-item {{rechargeAmount === 100 ? 'active' : ''}}" bindtap="selectAmount" data-amount="100">¥100</view>
+        <view class="amount-item {{rechargeAmount === 200 ? 'active' : ''}}" bindtap="selectAmount" data-amount="200">¥200</view>
+        <view class="amount-item {{rechargeAmount === 500 ? 'active' : ''}}" bindtap="selectAmount" data-amount="500">¥500</view>
+      </view>
+
+      <button class="btn-primary" bindtap="confirmRecharge">确认充值 ¥{{rechargeAmount}}</button>
+    </view>
+  </view>
+</view>

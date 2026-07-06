@@ -1,0 +1,108 @@
+<view class="index-page">
+  <map
+    class="map-view"
+    latitude="{{mapCenter.latitude}}"
+    longitude="{{mapCenter.longitude}}"
+    scale="14"
+    markers="{{markers}}"
+    bindmarkertap="onMarkerTap"
+    show-location="{{true}}"
+  ></map>
+
+  <view class="top-panel">
+    <view class="brand-row">
+      <view>
+        <text class="eyebrow">EV CHARGE</text>
+        <text class="page-title">附近可用充电</text>
+      </view>
+      <view class="status-pill">{{visibleStations.length}} 个站点</view>
+    </view>
+
+    <view class="search-box">
+      <text class="search-icon">⌕</text>
+      <input
+        class="search-input"
+        placeholder="搜索站名或地址"
+        value="{{keyword}}"
+        bindinput="onSearchInput"
+        confirm-type="search"
+      />
+    </view>
+
+    <view class="filter-row">
+      <view
+        wx:for="{{filterOptions}}"
+        wx:key="key"
+        class="filter-chip {{activeFilter === item.key ? 'active' : ''}}"
+        bindtap="setFilter"
+        data-key="{{item.key}}"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="scan-dock" bindtap="goToScan">
+    <text class="scan-symbol">⚡</text>
+    <text>扫码充电</text>
+  </view>
+
+  <view class="stations-sheet">
+    <view class="sheet-handle"></view>
+    <view class="sheet-header">
+      <view>
+        <text class="sheet-title">站点列表</text>
+        <text class="sheet-subtitle">按距离与可用桩数快速选择</text>
+      </view>
+      <text class="sheet-count">{{visibleStations.length}}</text>
+    </view>
+
+    <scroll-view class="stations-scroll" scroll-y="true">
+      <view
+        class="station-card"
+        wx:for="{{visibleStations}}"
+        wx:key="stationId"
+        bindtap="goToStation"
+        data-id="{{item.stationId}}"
+      >
+        <view class="station-main">
+          <view class="station-title-row">
+            <text class="station-name">{{item.name}}</text>
+            <text class="station-distance">{{item.distance}}</text>
+          </view>
+          <text class="station-address">{{item.address}}</text>
+        </view>
+
+        <view class="metric-row">
+          <view class="metric-block strong">
+            <text class="metric-value">{{item.availablePiles}}</text>
+            <text class="metric-label">空闲 / {{item.totalPiles}}</text>
+          </view>
+          <view class="metric-block">
+            <text class="metric-value">{{item.chargingPiles}}</text>
+            <text class="metric-label">充电中</text>
+          </view>
+          <view class="metric-block price">
+            <text class="metric-value">¥{{item.priceRange}}</text>
+            <text class="metric-label">元/度</text>
+          </view>
+        </view>
+
+        <view class="station-footer">
+          <view class="rating-row">
+            <text class="rating-star">★</text>
+            <text>{{item.reviewCount > 0 ? item.avgRating : '暂无评分'}}</text>
+            <text wx:if="{{item.reviewCount > 0}}" class="review-count">({{item.reviewCount}})</text>
+          </view>
+          <view class="nav-mini-btn" catchtap="navigateToStation" data-id="{{item.stationId}}">
+            <text>导航</text>
+            <text class="nav-arrow">›</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{visibleStations.length === 0 && !loading}}" class="empty-hint">
+        <text class="empty-title">没有匹配的充电站</text>
+        <text class="empty-subtitle">换个关键词或筛选条件试试</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>

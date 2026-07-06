@@ -1,0 +1,82 @@
+<view class="orders-page">
+  <view class="page-head">
+    <text class="page-title">充电订单</text>
+    <text class="page-subtitle">查看历史账单、分时计费和待支付订单</text>
+  </view>
+
+  <view class="empty-state" wx:if="{{orders.length === 0 && !loading}}">
+    <text class="empty-icon">□</text>
+    <text class="empty-text">暂无订单记录</text>
+    <text class="empty-hint">去首页选择站点开始充电</text>
+  </view>
+
+  <scroll-view class="orders-list" scroll-y="true" wx:else>
+    <view
+      class="order-card"
+      wx:for="{{orders}}"
+      wx:key="orderId"
+      bindtap="goToCharging"
+      data-orderid="{{item.orderId}}"
+      data-pileid="{{item.pileId}}"
+      data-status="{{item.status}}"
+    >
+      <view class="order-header">
+        <view>
+          <text class="order-id">{{item.orderId}}</text>
+          <text class="order-time">{{item.startTime}}</text>
+        </view>
+        <view class="status-badge" style="background-color: {{statusColors[item.status]}}20; color: {{statusColors[item.status]}};">
+          {{statusTexts[item.status]}}
+        </view>
+      </view>
+
+      <view class="station-row">
+        <text class="station-name">{{item.stationName}}</text>
+        <text class="pile-id">{{item.pileId}}</text>
+      </view>
+
+      <view class="order-stats">
+        <view>
+          <text class="stat-value">{{item.energy}}</text>
+          <text class="stat-label">度</text>
+        </view>
+        <view>
+          <text class="stat-value">{{item.duration}}</text>
+          <text class="stat-label">时长</text>
+        </view>
+        <view>
+          <text class="stat-value fee">¥{{item.totalFee}}</text>
+          <text class="stat-label">总费用</text>
+        </view>
+      </view>
+
+      <view class="carbon-row" wx:if="{{item.carbonEmission > 0}}">
+        本次约减少碳排放 {{item.carbonEmission}} kg CO₂
+      </view>
+
+      <view
+        wx:if="{{item.billingDetail && item.billingDetail.periods && item.billingDetail.periods.length > 1}}"
+        class="breakdown"
+      >
+        <view class="breakdown-toggle" catchtap="toggleBreakdown" data-id="{{item.orderId}}">
+          <text>{{item.showBreakdown ? '收起' : '展开'}}分时计费明细</text>
+          <text>{{item.showBreakdown ? '⌃' : '⌄'}}</text>
+        </view>
+
+        <view wx:if="{{item.showBreakdown}}" class="period-list">
+          <view class="period-row" wx:for="{{item.billingDetail.periods}}" wx:key="period">
+            <text>{{item.period}}时 {{item.kwh}}度 × ¥{{item.unitPrice}}</text>
+            <text>¥{{item.fee}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="order-footer">
+        <text wx:if="{{item.status === 0}}" class="hint">点击返回充电监控</text>
+        <text wx:elif="{{item.status === 2}}" class="hint">已支付</text>
+        <text wx:else class="hint">订单状态已更新</text>
+        <button class="pay-button" wx:if="{{item.status === 1}}" catchtap="payOrder" data-id="{{item.orderId}}">支付</button>
+      </view>
+    </view>
+  </scroll-view>
+</view>

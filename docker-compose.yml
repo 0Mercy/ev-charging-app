@@ -1,0 +1,116 @@
+# ============================================================
+# 电动汽车充电服务应用 — Docker 一键部署
+# ============================================================
+# 前置条件:
+#   - 安装 Docker Desktop 或 Docker Engine
+#
+# 使用方式:
+#   1. 仅启动基础设施 (开发时用 IDE 跑后端):
+#        docker compose up -d mysql redis
+#
+#   2. 一键启动全部服务 (含 Spring Boot 应用):
+#        docker compose up -d
+#
+#   3. 查看日志:
+#        docker compose logs -f app
+#
+#   4. 停止并清理所有数据:
+#        docker compose down -v
+#
+# 可选: 编辑 .env 文件可自定义密码和端口
+# ============================================================
+
+services:
+  # ==================== MySQL 8.0 ====================
+  mysql:
+    image: mysql:8.0
+    container_name: ev-charging-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ev_charging}
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-123456}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ev-charging-net
+
+  # ==================== Redis 7 ====================
+  redis:
+    image: redis:7-alpine
+    container_name: ev-charging-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      ${REDIS_PASSWORD:+--requirepass ${REDIS_PASSWORD}}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - ev-charging-net
+
+  # ==================== Spring Boot 应用 ====================
+  app:
+    build:
+      context: ./ev-charging-backend
+      dockerfile: Dockerfile
+    container_name: ev-charging-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      # 覆盖 application.yml 配置 → 使用 Docker 网络内的服务名
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-ev_charging}?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      EVCHARGING_TOKEN_SECRET: ${EVCHARGING_TOKEN_SECRET:-please-change-this-token-secret}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      WECHAT_MOCK_LOGIN: ${WECHAT_MOCK_LOGIN:-false}
+      TZ: Asia/Shanghai
+    networks:
+      - ev-charging-net
+
+volumes:
+  mysql_data:
+    driver: local
+    name: ev_charging_mysql
+  redis_data:
+    driver: local
+    name: ev_charging_redis
+
+networks:
+  ev-charging-net:
+    driver: bridge
+    name: ev-charging-net
