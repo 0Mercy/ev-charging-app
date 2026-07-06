@@ -1,37 +1,83 @@
 # AGENTS.md
 
-本文件为在本仓库内工作的 Codex / AI coding agents 提供操作约束、项目背景和高频坑位说明。
+本文件为在本仓库内工作的 Codex / AI coding agents 提供项目背景、协作约束、联调注意事项以及用户偏好说明。
 
 ## 1. 项目概览
 
 项目名称：电动汽车充电服务应用开发
 
-这是一个课程项目，当前处于第 3 周原型实现完成后的联调与完善阶段，主要包含 3 个子项目：
+这是一个课程项目，当前已经完成原型实现，正在进入“联调完善 + 文档整理 + 答辩准备”阶段。
+
+仓库包含 3 个主要子项目：
 
 - `ev-charging-backend`：Spring Boot 后端
 - `ev-charging-miniprogram`：微信小程序用户端
 - `ev-charging-admin`：运营管理端静态页面
 
-当前本仓库以“本地开发联调”作为默认工作方式，不再以 Docker 作为主要启动路径。
+当前默认工作方式是：
+
+- **本地开发联调优先**
+- **后端 + 小程序 + 管理端并行完善**
+- **必要时直接修改 `main` 分支**
 
 ## 2. 工作原则
 
-- 优先修复真实联调问题，不要为了“架构更优雅”做无关重构。
-- 修改前先读相关代码，尤其是后端 controller / service、小程序 `utils/`、页面脚本和配置文件。
+- 优先修复真实联调问题，不为了“更优雅”做无关重构。
+- 先读代码，再改代码，尤其是后端 controller/service、小程序 `utils/`、页面脚本和配置。
+- 小步快跑，优先做“能演示、能交付、能讲清楚”的改动。
 - 如果是 bug 修复，优先补最小测试后再改实现。
-- 不要默认启用 `@SpringBootTest` 做业务单测；本项目测试以 Mockito 单测为主。
-- 不要随意改动数据库实体字段名、接口路径或状态码语义，前后端已经耦合。
-- 若用户要求本地联调，优先保持 `127.0.0.1`、本地 MySQL、本地 Redis 的工作流。
+- 后端单测以 **Mockito 单测** 为主，不默认上 `@SpringBootTest`。
+- 不要随意修改数据库字段名、接口路径或状态码语义，前后端已有耦合。
+- 若用户要求本地联调，优先保持 `127.0.0.1`、本地 MySQL、本地 Redis 的开发流。
+- 若用户要求“直接合并到 main”，默认可直接在 `main` 修改、提交、推送。
 
-## 3. 本地开发默认配置
+## 3. 用户协作偏好（非常重要）
 
-### 后端
+这是根据当前用户长期交互习惯整理出的偏好，后续代理应遵守：
 
-后端默认配置文件：
+### 3.1 工作方式偏好
+
+- 用户倾向于：**“你直接做，不用反复问我。”**
+- 对于明显可执行的任务，应先做，再汇报结果。
+- 如果确实需要用户配合，优先只索取**最少信息**。
+- 不要把任务拆成过多开放式提问。
+
+### 3.2 输出偏好
+
+与用户沟通时优先给出：
+
+1. 根因
+2. 最短可执行方案
+3. 具体路径 / 命令 / SQL / 文件名
+
+用户更喜欢：
+
+- 直接落地的文档
+- 直接改好的文件
+- 能提交、能运行、能演示的结果
+
+### 3.3 代码与项目偏好
+
+- 前端 UI 不只是“能用”，还要尽量“看起来像个正经产品”。
+- 后端不能只面向用户流程，也要逐步补齐**运营端能力**。
+- 文献和综述不能编，必须使用真实来源。
+- 项目最终目标不是“炫技”，而是课程作业可交付、可答辩、可讲解。
+
+### 3.4 GitHub 协作偏好
+
+- 可以直接帮用户初始化仓库、提交、推送、邀请队友。
+- GitHub 协作者邀请应优先使用 **GitHub 用户名**，不要依赖邮箱。
+- 如果用户要求上传项目到 GitHub，默认目标是让仓库可供小组协作使用。
+
+## 4. 本地开发默认配置
+
+### 4.1 后端
+
+默认配置文件：
 
 - `ev-charging-backend/src/main/resources/application.yml`
 
-默认本地连接信息：
+默认连接信息：
 
 - MySQL：`127.0.0.1:3306`
 - DB：`ev_charging`
@@ -41,9 +87,9 @@
 - Redis 密码：空
 - HTTP 端口：`8080`
 
-### 小程序
+### 4.2 小程序
 
-小程序默认联调地址：
+默认联调地址：
 
 - HTTP：`http://127.0.0.1:8080`
 - WebSocket：`ws://127.0.0.1:8080/ws/charging`
@@ -60,16 +106,16 @@
 
 - `wx4a38d754a0120169`
 
-## 4. 启动与测试命令
+## 5. 启动与测试命令
 
-### 后端
+### 5.1 后端启动
 
 ```bash
 cd ev-charging-backend
 mvn spring-boot:run
 ```
 
-### 后端测试
+### 5.2 后端测试
 
 ```bash
 cd ev-charging-backend
@@ -81,27 +127,27 @@ mvn test -Dtest=WechatAuthServiceTest
 mvn test -Dtest=MqttConfigTest
 ```
 
-### 打包
+### 5.3 打包
 
 ```bash
 cd ev-charging-backend
 mvn package -DskipTests
 ```
 
-### 模拟充电桩
+### 5.4 模拟充电桩
 
 ```bash
 cd ev-charging-backend/scripts
 python pile_simulator.py P0001
 ```
 
-如果用户使用特定 Python 解释器，也可写成：
+如用户有特定 Python 环境，也可写成：
 
 ```bash
 D:/miniconda3/envs/jiaoben/python.exe E:/Code/电动汽车充电服务应用开发/ev-charging-backend/scripts/pile_simulator.py P0001
 ```
 
-## 5. 数据库初始化规则
+## 6. 数据库初始化规则
 
 初始化 SQL：
 
@@ -119,15 +165,18 @@ D:/miniconda3/envs/jiaoben/python.exe E:/Code/电动汽车充电服务应用开�
 
 ### 重要说明
 
-- 如果数据库里已经有数据，`DataInitializer` 不会重新灌入。
-- 因此“演示桩全部离线”“没有空闲桩”等问题，通常不是种子数据有问题，而是旧数据状态已经被跑乱。
-- 需要演示时，经常要手动重置 `t_charging_pile` / `t_charging_order` 状态，或直接重建数据库。
+- 如果数据库已经有数据，`DataInitializer` 不会再次灌入。
+- 因此“没有空闲桩”“全是离线桩”等问题，通常不是初始化逻辑坏了，而是旧状态没重置。
+- 演示前经常需要重置：
+  - `t_charging_pile.status`
+  - `t_charging_pile.last_heartbeat`
+  - `t_charging_order.status`
 
-## 6. MQTT 与实时充电数据
+## 7. MQTT 与实时充电数据
 
 ### 默认行为
 
-当前实时电压/电流/功率依赖 MQTT 模拟桩数据。
+当前实时电压、电流、功率依赖 MQTT 模拟桩数据。
 
 关键文件：
 
@@ -135,38 +184,31 @@ D:/miniconda3/envs/jiaoben/python.exe E:/Code/电动汽车充电服务应用开�
 - `ev-charging-backend/scripts/pile_simulator.py`
 - `ev-charging-miniprogram/pages/charging/charging.js`
 
-### 要看到实时电流电压，必须同时满足
+### 想看到实时数据，必须同时满足
 
-1. 后端 `mqtt.enabled=true`
-2. Spring Boot 成功启动
+1. 后端成功启动
+2. MQTT 启用
 3. Python 模拟桩脚本已运行
-4. 小程序发起的充电桩编号，和模拟桩脚本启动的 `PILE_ID` 一致
+4. 小程序发起充电的 `pileId` 与模拟桩脚本中的 `PILE_ID` 一致
 
-例如：如果脚本跑的是 `P0001`，小程序也必须对 `P0001` 发起充电。
+例如：脚本启动 `P0001`，小程序也必须对 `P0001` 发起充电。
 
 ### 已知坑位
 
-- `application.yml` 和 `application-dev.yml` 默认都关闭了 MQTT，需要显式开启。
-- 如果只启动小程序和后端，不启动模拟桩，充电监控页会一直显示 `0.0 V / 0.0 A / 0.0 kW`。
-- Python 环境通常缺少 `paho-mqtt`，需要先安装：
+- 若只开后端和小程序、不启动模拟桩，监控页会一直显示 `0.0 V / 0.0 A / 0.0 kW`
+- Python 环境常缺 `paho-mqtt`：
 
 ```bash
 python -m pip install paho-mqtt
 ```
 
-### 已修复坑位
+- 若出现 `missing scheme in broker URI`，优先检查 `MqttConfig.java`
 
-`MqttPahoMessageDrivenChannelAdapter` 的构造参数顺序曾经写反，导致启动报错：
+## 8. 微信登录策略
 
-- `missing scheme in broker URI`
+本地开发默认优先保证业务联调，不强依赖真实微信能力。
 
-现已修复。如再出现类似错误，优先检查 `MqttConfig.java`。
-
-## 7. 微信登录策略
-
-本地开发默认应优先保证能联调业务，而不是强依赖真实微信能力。
-
-认证配置位于：
+相关配置：
 
 - `ev-charging-backend/src/main/resources/application.yml`
 - `.env`
@@ -179,120 +221,125 @@ python -m pip install paho-mqtt
 
 ### 重要说明
 
-- 只有 AppID 没有 AppSecret，真实微信登录一定会失败。
-- 用户若只想联调页面和业务流程，应保持 mock login 打开。
+- 只有 AppID 没有 AppSecret，真实微信登录一定会失败
+- 仅联调页面和流程时，应保持 mock login 打开
 
-## 8. 充电桩状态与演示数据
+## 9. 状态码约定
 
-桩状态定义：
+### 9.1 充电桩状态
 
 - `0`：空闲
 - `1`：充电中
 - `2`：故障
 - `3`：离线
 
-订单状态定义：
+### 9.2 订单状态
 
 - `0`：进行中
 - `1`：待支付
 - `2`：已完成
 - `3`：已取消
 
-### 离线判定
+### 9.3 预约状态
 
-`HeartbeatMonitorService` 每 15 秒扫描一次：
+- `0`：已预约
+- `1`：已使用
+- `2`：已取消
+- `3`：已过期
 
-- `lastHeartbeat` 超过 30 秒未更新的桩会被置为离线 `status=3`
+### 9.4 用户状态
 
-因此如果不运行模拟桩，原本空闲的桩也可能逐渐全部离线。
+- `0`：正常
+- `1`：已封禁
 
-### 常见联调场景
+## 10. 当前项目实际进度（截至 2026-07）
 
-如果用户说：
+### 已完成
 
-- “没有在线的桩”
-- “P0001 一直在充电”
-- “进不去充电”
+- 用户端核心流程：找桩、扫码、启动充电、实时监控、结束结算、支付
+- 预约充电
+- 订单历史与账单展示
+- 站点评价、收藏、导航
+- 小程序首页与充电监控页视觉改版
+- 管理端看板、站点管理、桩管理、价格规则、告警管理
+- 运营端扩展能力：财务报表、桩远程控制、用户管理
+- MQTT + WebSocket 实时链路
+- Redis 分布式锁防一桩多单
+- 峰平谷分时计费
+- Python 充电桩模拟器
+- Docker 部署文件
+- GitHub 私有仓库协作已接入
 
-通常需要检查并可能手动重置：
+### 已有测试
 
-- `t_charging_pile.status`
-- `t_charging_pile.last_heartbeat`
-- `t_charging_order.status`
+- `PricingServiceTest`
+- `ChargingServiceTest`
+- `FinanceServiceTest`
+- `WechatAuthServiceTest`
+- `MqttConfigTest`
 
-## 9. 小程序 UI 现状与注意点
+### 当前主要目标
 
-当前底部 tabBar 图标资源曾出现过文件损坏/空白情况。相关文件：
+- 文档整理
+- 阶段性总结
+- UI 持续优化
+- 答辩材料完善
 
-- `ev-charging-miniprogram/images/home.png`
-- `ev-charging-miniprogram/images/home-active.png`
-- `ev-charging-miniprogram/images/orders.png`
-- `ev-charging-miniprogram/images/orders-active.png`
-- `ev-charging-miniprogram/images/profile.png`
-- `ev-charging-miniprogram/images/profile-active.png`
+## 11. 优先阅读文件
 
-如果用户反馈“底部导航没有图形”，优先检查图标资源本身，而不是先怀疑 tabBar 配置。
+### 后端接口
 
-## 10. 关键架构信息
+- `ev-charging-backend/src/main/java/com/evcharging/app/controller/ChargingController.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/controller/StationController.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/controller/UserController.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/controller/FinanceController.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/controller/PileControlController.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/controller/UserManagementController.java`
 
-系统数据流：
+### 后端核心服务
 
-```text
-Python pile_simulator -> MQTT -> Spring Boot -> WebSocket -> 微信小程序
-                                         -> REST API -> 小程序 / 管理端
-```
+- `ev-charging-backend/src/main/java/com/evcharging/app/service/ChargingService.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/service/PricingService.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/service/HeartbeatMonitorService.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/service/WechatAuthService.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/service/FinanceService.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/service/MqttCommandService.java`
 
-MQTT topic 约定：
+### 后端配置
 
-- `evcharging/{pileId}/heartbeat`
-- `evcharging/{pileId}/data`
-- `evcharging/{pileId}/alert`
-- `evcharging/{pileId}/command`
+- `ev-charging-backend/src/main/java/com/evcharging/app/config/MqttConfig.java`
+- `ev-charging-backend/src/main/java/com/evcharging/app/config/DataInitializer.java`
 
-## 11. 与代码交互时的建议
+### 小程序关键页面
 
-### 适合优先阅读的文件
+- `ev-charging-miniprogram/pages/index/index.js`
+- `ev-charging-miniprogram/pages/station/station.js`
+- `ev-charging-miniprogram/pages/scan/scan.js`
+- `ev-charging-miniprogram/pages/charging/charging.js`
+- `ev-charging-miniprogram/pages/orders/orders.js`
+- `ev-charging-miniprogram/pages/profile/profile.js`
 
-- 后端接口：
-  - `ev-charging-backend/src/main/java/com/evcharging/app/controller/ChargingController.java`
-  - `ev-charging-backend/src/main/java/com/evcharging/app/controller/StationController.java`
-  - `ev-charging-backend/src/main/java/com/evcharging/app/controller/UserController.java`
-- 后端核心服务：
-  - `ev-charging-backend/src/main/java/com/evcharging/app/service/ChargingService.java`
-  - `ev-charging-backend/src/main/java/com/evcharging/app/service/PricingService.java`
-  - `ev-charging-backend/src/main/java/com/evcharging/app/service/HeartbeatMonitorService.java`
-  - `ev-charging-backend/src/main/java/com/evcharging/app/service/WechatAuthService.java`
-- 后端配置：
-  - `ev-charging-backend/src/main/java/com/evcharging/app/config/MqttConfig.java`
-  - `ev-charging-backend/src/main/java/com/evcharging/app/config/DataInitializer.java`
-- 小程序页面：
-  - `ev-charging-miniprogram/pages/index/index.js`
-  - `ev-charging-miniprogram/pages/station/station.js`
-  - `ev-charging-miniprogram/pages/scan/scan.js`
-  - `ev-charging-miniprogram/pages/charging/charging.js`
+## 12. 搜索建议
 
-### 搜索建议
-
-优先用：
+优先使用：
 
 ```bash
-rg "关键词" ev-charging-backend ev-charging-miniprogram
+rg "关键词" ev-charging-backend ev-charging-miniprogram ev-charging-admin
 ```
 
-## 12. 不要做的事
+## 13. 不要做的事
 
-- 不要默认把 README 改回 Docker 优先启动说明，除非用户明确要求。
-- 不要把本地 mock 登录默认关掉，除非用户明确要切真实微信登录。
-- 不要用 `@SpringBootTest` 替换现有 Mockito 单测体系。
-- 不要假设数据库每次启动都会自动恢复为初始演示数据。
-- 不要只改小程序而忽略后端状态机；很多“页面问题”其实是后端状态不对。
+- 不要默认把 README 改回 Docker 优先启动说明，除非用户明确要求
+- 不要默认关掉本地 mock 登录，除非用户明确要接真实微信登录
+- 不要用 `@SpringBootTest` 替换现有 Mockito 单测体系
+- 不要假设数据库每次启动都会恢复成初始演示数据
+- 不要只改小程序而忽略后端状态机
+- 不要编造文献、标准或论文引用
+- 不要在 GitHub 协作时仅依赖邮箱判断身份，优先使用 GitHub 用户名 / 主页链接
 
-## 13. 代理输出偏好
+## 14. 文档维护约定
 
-与用户沟通时，优先给出：
+- 阶段性总结、综述、进展说明优先放在 `项目文档/`
+- 若用户要求“写一份说明文档”，默认生成 Markdown 文档，文件名尽量直白
+- 若已有文档出现乱码，优先直接重写，不在乱码文本上做增量修补
 
-1. 当前问题的根因
-2. 最短可执行修复步骤
-3. 如涉及本地环境，明确给出具体路径、命令、SQL
-
-如果用户只想先跑通演示，优先选择“最短路径可用”的方案，而不是更完整但更重的方案。
