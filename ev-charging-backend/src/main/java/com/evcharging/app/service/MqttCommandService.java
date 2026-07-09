@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
@@ -103,10 +104,11 @@ public class MqttCommandService {
     private void sendCommandWithPayload(String pileId, String command, Map<String, Object> payload) {
         try {
             String topic = "evcharging/" + pileId + "/command";
-            payload.put("cmd", command);
-            payload.put("timestamp", System.currentTimeMillis());
+            Map<String, Object> commandPayload = new LinkedHashMap<>(payload);
+            commandPayload.put("cmd", command);
+            commandPayload.put("timestamp", System.currentTimeMillis());
 
-            String json = objectMapper.writeValueAsString(payload);
+            String json = objectMapper.writeValueAsString(commandPayload);
             MqttMessage message = new MqttMessage(json.getBytes());
             message.setQos(1);
             mqttClient.publish(topic, message);

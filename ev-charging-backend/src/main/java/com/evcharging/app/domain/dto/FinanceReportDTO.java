@@ -75,4 +75,28 @@ public class FinanceReportDTO {
         private BigDecimal revenue;
         private BigDecimal utilizationRate;
     }
+
+    /**
+     * 管理端运营快照，用于固定日报和答辩展示。
+     */
+    @Data
+    public static class OperationsSnapshot {
+        private String generatedAt;
+        private String dailyDate;
+        private String trendMonth;
+        private String rangeStartDate;
+        private String rangeEndDate;
+        private String usageDate;
+        private DailyReport dailyReport;
+        private MonthlyReport monthlyReport;
+        private List<StationRevenue> stationRevenue;
+        private List<StationRevenue> topStations;
+        private List<HourlyUsage> hourlyUsage;
+        private Integer peakHour;
+        private BigDecimal peakHourRevenue;
+        private BigDecimal peakHourEnergy;
+        private BigDecimal peakHourUtilizationRate;
+        private BigDecimal avgRevenuePerKwh;
+        private String highlightSummary;
+    }
 }

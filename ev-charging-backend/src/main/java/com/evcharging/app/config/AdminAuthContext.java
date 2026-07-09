@@ -15,6 +15,6 @@ public final class AdminAuthContext {
         if (value instanceof AdminProfile profile) {
             return profile;
         }
-        throw new RuntimeException("管理员未登录或登录状态已失效");
+        throw new AdminAuthException("管理员未登录或登录状态已失效");
     }
 }

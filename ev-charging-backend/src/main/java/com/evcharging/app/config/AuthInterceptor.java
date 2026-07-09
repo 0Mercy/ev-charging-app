@@ -32,7 +32,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        if (request.getRequestURI().startsWith("/api/admin")) {
+        if (request.getRequestURI().startsWith("/api/admin") || isAdminManagedRequest(request)) {
             return validateAdminRequest(request, response);
         }
 
@@ -85,6 +85,26 @@ public class AuthInterceptor implements HandlerInterceptor {
         return !path.equals("/api/station/favorites");
     }
 
+    private boolean isAdminManagedRequest(HttpServletRequest request) {
+        String method = request.getMethod();
+        String path = request.getRequestURI();
+
+        if ("POST".equalsIgnoreCase(method) && path.equals("/api/station")) {
+            return true;
+        }
+        if (("PUT".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))
+                && path.matches("^/api/station/[^/]+$")) {
+            return true;
+        }
+        if ("POST".equalsIgnoreCase(method) && path.equals("/api/station/pile")) {
+            return true;
+        }
+        if ("PUT".equalsIgnoreCase(method) && path.equals("/api/station/piles/status")) {
+            return true;
+        }
+        return "PUT".equalsIgnoreCase(method) && path.matches("^/api/station/pile/[^/]+/status$");
+    }
+
     private boolean validateAdminRequest(HttpServletRequest request, HttpServletResponse response) throws Exception {
         String authorization = request.getHeader("Authorization");
         if (authorization == null || !authorization.startsWith("Bearer ")) {
@@ -105,6 +125,8 @@ public class AuthInterceptor implements HandlerInterceptor {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write(objectMapper.writeValueAsString(ApiResult.fail(401, message)));
+        response.getWriter().write(objectMapper.writeValueAsString(
+                ApiResult.fail(401, AdminErrorCode.ADMIN_AUTH_REQUIRED, message)
+        ));
     }
 }

@@ -11,7 +11,7 @@ public final class AdminRoleGuard {
 
     public static void require(AdminProfile profile, String... allowedRoles) {
         if (profile == null || !Set.of(allowedRoles).contains(profile.getRoleCode())) {
-            throw new RuntimeException("管理员权限不足");
+            throw new AdminPermissionException("管理员权限不足");
         }
     }
 }

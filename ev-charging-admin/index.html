@@ -177,6 +177,41 @@ button, input, select { font: inherit; }
   color: var(--danger);
   font-size: 14px;
 }
+.toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 200;
+  min-width: 260px;
+  max-width: 360px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.toast-success { background: linear-gradient(135deg, #16a34a, #15803d); }
+.toast-error { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.toast-info { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.panel-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .admin-shell {
   display: grid;
   grid-template-columns: 270px 1fr;
@@ -244,6 +279,20 @@ button, input, select { font: inherit; }
   background: #fff;
   color: var(--surface-strong);
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+}
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  margin-left: auto;
 }
 .nav-item .icon {
   width: 28px;
@@ -396,6 +445,13 @@ tr:hover td { background: rgba(15, 118, 110, 0.03); }
   font-weight: 800;
   margin-bottom: 20px;
 }
+.modal-copy {
+  color: var(--text);
+  line-height: 1.7;
+}
+.modal-copy strong {
+  color: var(--danger);
+}
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -472,10 +528,70 @@ canvas { max-height: 280px; }
 .mini-list-main { font-weight: 800; }
 .mini-list-sub { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .mini-list-value { font-weight: 800; color: var(--success); white-space: nowrap; }
+.print-report {
+  display: grid;
+  gap: 18px;
+}
+.report-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+.report-title {
+  font-size: 28px;
+  font-weight: 800;
+}
+.report-meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+.report-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #ecfeff;
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 700;
+}
 
 @media (max-width: 1100px) {
   .login-shell, .admin-shell, .page-grid, .form-grid { grid-template-columns: 1fr; }
   .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .sidebar,
+  .topbar,
+  .toast,
+  .btn,
+  .modal-overlay {
+    display: none !important;
+  }
+  .admin-shell,
+  .main {
+    display: block;
+    padding: 0;
+    background: #fff;
+  }
+  .panel,
+  .stat-card {
+    box-shadow: none;
+    border: 1px solid #dbe4ee;
+    background: #fff;
+    break-inside: avoid;
+  }
 }
 </style>
 </head>
@@ -548,9 +664,10 @@ canvas { max-height: 280px; }
             :class="{ active: page === item.key }"
             @click="switchPage(item.key)"
           >
-            <div style="display:flex;align-items:center;gap:12px;">
+            <div style="display:flex;align-items:center;gap:12px;flex:1;">
               <span class="icon">{{ item.icon }}</span>
               <span>{{ item.label }}</span>
+              <span v-if="item.key === 'notifications' && notificationSummary.unread > 0" class="nav-badge">{{ notificationSummary.unread > 99 ? '99+' : notificationSummary.unread }}</span>
             </div>
           </div>
         </div>
@@ -562,12 +679,20 @@ canvas { max-height: 280px; }
       </aside>
 
       <main class="main">
+        <div v-if="notice.show" class="toast" :class="'toast-' + notice.type">
+          {{ notice.message }}
+        </div>
         <div class="topbar">
           <div>
             <div class="page-title">{{ currentPageTitle }}</div>
             <div class="page-subtitle">{{ currentPageSubtitle }}</div>
           </div>
           <div class="header-actions">
+            <button v-if="page === 'report'" class="btn btn-primary" @click="printReport">打印汇总页</button>
+            <button v-if="page === 'report' && operationsSnapshot" class="btn btn-outline" @click="exportOperationsSnapshot">导出固定日报</button>
+            <button v-if="page !== 'notifications' && notificationSummary.unread > 0" class="btn btn-outline" style="position:relative;" @click="switchPage('notifications')">
+              ✉ 通知 <span class="nav-badge" style="position:absolute;top:-6px;right:-6px;">{{ notificationSummary.unread > 99 ? '99+' : notificationSummary.unread }}</span>
+            </button>
             <button class="btn btn-soft" @click="loadAdminMe">刷新身份</button>
           </div>
         </div>
@@ -575,24 +700,24 @@ canvas { max-height: 280px; }
         <template v-if="page === 'dashboard'">
           <div class="stat-grid">
             <div class="stat-card">
-              <div class="label">????</div>
+              <div class="label">今日订单</div>
               <div class="value" style="color:var(--accent)">{{ dash.todayOrders }}</div>
-              <div class="sub">??????</div>
+              <div class="sub">截至当前的新增充电订单</div>
             </div>
             <div class="stat-card">
-              <div class="label">????</div>
-              <div class="value" style="color:var(--success)">?{{ dash.todayRevenue }}</div>
-              <div class="sub">????????</div>
+              <div class="label">今日营收</div>
+              <div class="value" style="color:var(--success)">¥{{ dash.todayRevenue }}</div>
+              <div class="sub">已完成订单累计收入</div>
             </div>
             <div class="stat-card">
-              <div class="label">?????</div>
+              <div class="label">活跃充电桩</div>
               <div class="value">{{ dash.idlePiles + dash.chargingPiles }}</div>
-              <div class="sub">?? {{ dash.idlePiles }} / ??? {{ dash.chargingPiles }}</div>
+              <div class="sub">空闲 {{ dash.idlePiles }} / 充电中 {{ dash.chargingPiles }}</div>
             </div>
             <div class="stat-card">
-              <div class="label">????</div>
+              <div class="label">异常设备</div>
               <div class="value" style="color:var(--danger)">{{ dash.faultPiles + dash.offlinePiles }}</div>
-              <div class="sub">?? {{ dash.faultPiles }} / ?? {{ dash.offlinePiles }}</div>
+              <div class="sub">故障 {{ dash.faultPiles }} / 离线 {{ dash.offlinePiles }}</div>
             </div>
           </div>
 
@@ -600,8 +725,8 @@ canvas { max-height: 280px; }
             <section class="panel">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">???????</div>
-                  <div class="panel-subtitle">???????????</div>
+                  <div class="panel-title">设备状态分布</div>
+                  <div class="panel-subtitle">查看当前充电桩的运行状态构成</div>
                 </div>
               </div>
               <canvas id="pileChart"></canvas>
@@ -610,59 +735,124 @@ canvas { max-height: 280px; }
             <section class="panel">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">?????</div>
-                  <div class="panel-subtitle">???????????</div>
+                  <div class="panel-title">当前登录身份</div>
+                  <div class="panel-subtitle">用于确认后台角色与操作范围</div>
                 </div>
               </div>
               <div class="chip-row" style="margin-bottom:14px;">
                 <span class="badge badge-blue">{{ auth.profile.roleCode }}</span>
                 <span class="badge badge-green">{{ auth.profile.displayName }}</span>
               </div>
-              <div class="audit-meta">????{{ auth.profile.username }}</div>
-              <div class="audit-meta" style="margin-top:8px;">??? token ??????????</div>
+              <div class="audit-meta">账号：{{ auth.profile.username }}</div>
+              <div class="audit-meta" style="margin-top:8px;">当前展示的数据和权限已按管理员角色区分。</div>
             </section>
           </div>
 
-          <div class="finance-grid">
-            <section class="panel">
+          <section class="panel" v-if="canViewFinanceSummary || canViewHourlyUsage" style="margin-top:18px;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">财务分析筛选</div>
+                <div class="panel-subtitle">按月份、日期和站点营收区间查看数据，并支持导出 CSV</div>
+              </div>
+              <div class="toolbar">
+                <button class="btn btn-primary" @click="applyFinanceFilters">应用筛选</button>
+                <button v-if="canViewFinanceSummary" class="btn btn-outline" @click="exportTrendCsv">导出营收趋势</button>
+                <button v-if="canViewFinanceSummary" class="btn btn-outline" @click="exportStationRevenueCsv">导出站点营收</button>
+                <button v-if="canViewHourlyUsage" class="btn btn-outline" @click="exportHourlyUsageCsv">导出分时使用</button>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group" v-if="canViewFinanceSummary">
+                <label>月度趋势月份</label>
+                <input v-model="financeFilters.trendMonth" type="month">
+              </div>
+              <div class="form-group" v-if="canViewFinanceSummary">
+                <label>日报日期</label>
+                <input v-model="financeFilters.dailyDate" type="date">
+              </div>
+              <div class="form-group" v-if="canViewFinanceSummary">
+                <label>站点营收开始日期</label>
+                <input v-model="financeFilters.rangeStartDate" type="date">
+              </div>
+              <div class="form-group" v-if="canViewFinanceSummary">
+                <label>站点营收结束日期</label>
+                <input v-model="financeFilters.rangeEndDate" type="date">
+              </div>
+              <div class="form-group" v-if="canViewHourlyUsage">
+                <label>分时统计日期</label>
+                <input v-model="financeFilters.usageDate" type="date">
+              </div>
+            </div>
+          </section>
+
+          <div class="stat-grid" v-if="canViewFinanceSummary && dailyFinance">
+            <div class="stat-card">
+              <div class="label">日报日期</div>
+              <div class="value" style="font-size:24px;">{{ dailyFinance.date || '--' }}</div>
+              <div class="sub">用于汇报的单日财务摘要</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">单日总营收</div>
+              <div class="value" style="color:var(--success)">¥{{ formatMoney(dailyFinance.totalRevenue) }}</div>
+              <div class="sub">订单完成后确认入账</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">完成订单 / 总订单</div>
+              <div class="value">{{ dailyFinance.completedOrders || 0 }} / {{ dailyFinance.totalOrders || 0 }}</div>
+              <div class="sub">便于说明当天业务规模</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">总电量 / 平均客单</div>
+              <div class="value" style="font-size:24px;">{{ Number(dailyFinance.totalEnergy || 0).toFixed(2) }} kWh</div>
+              <div class="sub">平均客单 ¥{{ formatMoney(dailyFinance.avgOrderFee) }}</div>
+            </div>
+          </div>
+
+          <div class="finance-grid" v-if="canViewFinanceSummary || canViewHourlyUsage">
+            <section class="panel" v-if="canViewFinanceSummary">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">??????</div>
-                  <div class="panel-subtitle">?????????????????????</div>
+                  <div class="panel-title">月度营收趋势</div>
+                  <div class="panel-subtitle">按日查看订单量与营收变化</div>
                 </div>
               </div>
               <canvas id="revenueChart"></canvas>
             </section>
 
-            <section class="panel">
+            <section class="panel" v-if="canViewHourlyUsage">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">??????</div>
-                  <div class="panel-subtitle">??????????????????</div>
+                  <div class="panel-title">分时段使用情况</div>
+                  <div class="panel-subtitle">展示每小时充电量与利用率</div>
                 </div>
               </div>
               <canvas id="hourlyChart"></canvas>
             </section>
 
-            <section class="panel">
+            <section class="panel" v-if="canViewFinanceSummary">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">??????</div>
-                  <div class="panel-subtitle">?? 30 ???????????</div>
+                  <div class="panel-title">站点营收排行</div>
+                  <div class="panel-subtitle">近 30 天营收表现最好的站点</div>
                 </div>
               </div>
               <div class="mini-list">
-                <div class="mini-list-item" v-for="item in stationRevenue" :key="item.stationId">
+                <div class="mini-list-item" v-for="item in displayStationRevenue" :key="item.stationId">
                   <div>
                     <div class="mini-list-main">{{ item.stationName }}</div>
-                    <div class="mini-list-sub">{{ item.totalOrders }} ? / {{ item.totalEnergy || 0 }} kWh</div>
+                    <div class="mini-list-sub">{{ item.totalOrders }} 单 / {{ item.totalEnergy || 0 }} kWh</div>
                   </div>
-                  <div class="mini-list-value">?{{ formatMoney(item.totalRevenue) }}</div>
+                  <div class="mini-list-value">¥{{ formatMoney(item.totalRevenue) }}</div>
                 </div>
-                <div class="audit-meta" v-if="stationRevenue.length === 0">???????????????????????????</div>
+                <div class="audit-meta" v-if="displayStationRevenue.length === 0">当前没有足够的营收数据用于生成排行。</div>
               </div>
             </section>
           </div>
+
+          <section class="panel" v-else>
+            <div class="panel-title">运营提示</div>
+            <div class="panel-subtitle">当前角色可以查看业务状态，但没有财务分析权限。</div>
+          </section>
         </template>
 
         <template v-if="page === 'stations'">
@@ -708,6 +898,11 @@ canvas { max-height: 280px; }
                 <div class="panel-subtitle">支持状态过滤与启停控制</div>
               </div>
               <div class="toolbar">
+                <button class="btn btn-outline" :disabled="piles.length === 0" @click="toggleSelectAllPiles()">
+                  {{ allPilesSelected ? '取消全选当前页' : '全选当前页' }}
+                </button>
+                <button class="btn btn-soft" :disabled="selectedPileIds.length === 0" @click="batchUpdatePileStatus(0)">批量启用</button>
+                <button class="btn btn-danger" :disabled="selectedPileIds.length === 0" @click="batchUpdatePileStatus(3)">批量停用</button>
                 <select v-model="pileFilter" @change="loadPiles()">
                   <option value="">全部状态</option>
                   <option value="0">空闲</option>
@@ -721,10 +916,11 @@ canvas { max-height: 280px; }
             <div class="table-shell">
               <table>
                 <thead>
-                  <tr><th>桩编号</th><th>名称</th><th>站点</th><th>额定功率</th><th>当前功率</th><th>状态</th><th>操作</th></tr>
+                  <tr><th>选择</th><th>桩编号</th><th>名称</th><th>站点</th><th>额定功率</th><th>当前功率</th><th>状态</th><th>操作</th></tr>
                 </thead>
                 <tbody>
                   <tr v-for="p in piles" :key="p.pileId">
+                    <td><input v-model="selectedPileIds" type="checkbox" :value="p.pileId"></td>
                     <td>{{ p.pileId }}</td>
                     <td>{{ p.pileName }}</td>
                     <td>{{ p.stationId }}</td>
@@ -736,11 +932,63 @@ canvas { max-height: 280px; }
                     <td>
                       <div class="chip-row">
                         <button class="btn btn-soft" @click="togglePileStatus(p)">{{ p.status === 0 ? '停用' : '启用' }}</button>
+                        <button class="btn btn-outline" @click="openPileControlModal(p)">远程控制</button>
                       </div>
                     </td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </section>
+        </template>
+
+        <template v-if="page === 'users'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">用户管理</div>
+                <div class="panel-subtitle">查看用户状态、封禁用户并进行余额调整，支持分页浏览</div>
+              </div>
+              <div class="toolbar">
+                <select v-model="userStatusFilter" @change="applyUserFilter">
+                  <option value="">全部用户</option>
+                  <option value="0">正常</option>
+                  <option value="1">已封禁</option>
+                </select>
+                <button class="btn btn-soft" @click="loadUsers">刷新用户</button>
+              </div>
+            </div>
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>昵称</th><th>手机号</th><th>余额</th><th>状态</th><th>注册时间</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="user in users" :key="user.id">
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.nickname || '--' }}</td>
+                    <td>{{ user.phone || '--' }}</td>
+                    <td>¥{{ formatMoney(user.balance) }}</td>
+                    <td><span :class="'badge ' + (user.status === 0 ? 'badge-green' : 'badge-red')">{{ user.status === 0 ? '正常' : '已封禁' }}</span></td>
+                    <td>{{ user.createTime || '--' }}</td>
+                    <td>
+                      <div class="chip-row">
+                        <button class="btn btn-outline" @click="openUserDetailModal(user)">详情</button>
+                        <button class="btn btn-soft" :disabled="!canBanUsers" @click="toggleUserStatus(user)">{{ user.status === 0 ? '封禁' : '解封' }}</button>
+                        <button class="btn btn-outline" :disabled="!canAdjustBalance" @click="openBalanceModal(user)">调整余额</button>
+                        <button class="btn btn-outline" :disabled="!canViewRechargeHistory" @click="openRechargeHistoryModal(user)">余额记录</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <div class="panel-hint">共 {{ userPagination.total }} 位用户，当前第 {{ userPagination.page + 1 }} / {{ userTotalPages }} 页</div>
+              <div class="pager">
+                <button class="btn btn-outline" :disabled="userPagination.page === 0" @click="changeUserPage(userPagination.page - 1)">上一页</button>
+                <button class="btn btn-outline" :disabled="userPagination.page + 1 >= userTotalPages" @click="changeUserPage(userPagination.page + 1)">下一页</button>
+              </div>
             </div>
           </section>
         </template>
@@ -782,23 +1030,369 @@ canvas { max-height: 280px; }
         </template>
 
         <template v-if="page === 'alerts'">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="label">告警总数</div>
+              <div class="value">{{ alertSummary.total || 0 }}</div>
+              <div class="sub">累计记录的告警事件</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">未处理告警</div>
+              <div class="value" style="color:var(--danger)">{{ alertSummary.unresolved || 0 }}</div>
+              <div class="sub">需要管理员跟进处理</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">离线类告警</div>
+              <div class="value" style="color:var(--muted)">{{ alertSummary.offline || 0 }}</div>
+              <div class="sub">桩离线和心跳异常场景</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">故障/中断</div>
+              <div class="value" style="color:var(--warning)">{{ (alertSummary.fault || 0) + (alertSummary.interrupted || 0) }}</div>
+              <div class="sub">电压异常、故障和中断事件</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">高风险未处理</div>
+              <div class="value" style="color:var(--danger)">{{ alertSummary.criticalUnresolved || 0 }}</div>
+              <div class="sub">故障、过压、欠压、过流等需优先跟进</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">超时未处理</div>
+              <div class="value" style="color:var(--warning)">{{ alertSummary.overdueUnresolved || 0 }}</div>
+              <div class="sub">超过 {{ alertPolicy.overdueHours || 2 }} 小时仍未关闭的告警</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">已催办未处理</div>
+              <div class="value" style="color:var(--accent)">{{ alertSummary.followedUpUnresolved || 0 }}</div>
+              <div class="sub">至少催办过 1 次但仍未关闭</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">已指派未处理</div>
+              <div class="value" style="color:var(--accent)">{{ alertSummary.assignedUnresolved || 0 }}</div>
+              <div class="sub">已明确责任人但仍在跟进中的告警</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">升级告警</div>
+              <div class="value" style="color:var(--danger)">{{ alertSummary.escalatedUnresolved || 0 }}</div>
+              <div class="sub">催办达到 {{ alertPolicy.followUpEscalationThreshold || 2 }} 次及以上，建议升级处理</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">重复触发</div>
+              <div class="value" style="color:var(--warning)">{{ alertSummary.repeatedUnresolved || 0 }}</div>
+              <div class="sub">同类未处理告警重复上报，已合并统计</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">平均处理时长</div>
+              <div class="value">{{ alertResolveDurationText(alertSummary.avgResolveMinutes) }}</div>
+              <div class="sub">已处理告警的平均闭环耗时</div>
+            </div>
+          </div>
+
+          <div class="report-grid" style="margin-top:18px;">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">近 7 天告警趋势</div>
+                  <div class="panel-subtitle">展示新告警数量以及其中高风险告警的变化</div>
+                </div>
+              </div>
+              <canvas id="alertTrendChart"></canvas>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">告警类型分布</div>
+                  <div class="panel-subtitle">帮助识别当前最主要的异常来源</div>
+                </div>
+              </div>
+              <div v-if="alertTypeStats.length === 0" class="empty">暂无可统计的告警数据</div>
+              <canvas v-else id="alertTypeChart"></canvas>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">重点问题充电桩</div>
+                  <div class="panel-subtitle">按未处理数量、累计告警量和最新异常时间综合排序</div>
+                </div>
+              </div>
+              <div v-if="alertTopPiles.length === 0" class="empty">暂无重点问题设备</div>
+              <div v-else class="mini-list">
+                <div class="mini-list-item" v-for="item in alertTopPiles" :key="'top-pile-' + item.pileId">
+                  <div>
+                    <div class="mini-list-main">{{ item.pileId }}</div>
+                    <div class="mini-list-sub">未处理 {{ item.unresolvedCount || 0 }} 条，高风险 {{ item.criticalCount || 0 }} 条</div>
+                    <div class="mini-list-sub">最近告警：{{ formatDateTimeValue(item.latestCreateTime) }}</div>
+                  </div>
+                  <div class="mini-list-value">{{ item.count || 0 }} 条</div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel" style="margin-top:18px;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">升级策略设置</div>
+                <div class="panel-subtitle">把超时判定、升级阈值和系统自动升级开关做成可配置，更贴近真实运营平台</div>
+              </div>
+              <span :class="'badge ' + (alertPolicy.autoEscalationEnabled ? 'badge-green' : 'badge-gray')">
+                {{ alertPolicy.autoEscalationEnabled ? '系统自动升级已开启' : '系统自动升级已关闭' }}
+              </span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>系统自动升级</label>
+                <select v-model="alertPolicyForm.autoEscalationEnabled" :disabled="!canManageAlertPolicy">
+                  <option :value="true">开启</option>
+                  <option :value="false">关闭</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>超时阈值（小时）</label>
+                <input v-model.number="alertPolicyForm.overdueHours" :disabled="!canManageAlertPolicy" type="number" min="1" max="72" placeholder="2">
+              </div>
+              <div class="form-group">
+                <label>升级阈值（催办次数）</label>
+                <input v-model.number="alertPolicyForm.followUpEscalationThreshold" :disabled="!canManageAlertPolicy" type="number" min="1" max="9" placeholder="2">
+              </div>
+            </div>
+            <div class="audit-meta">
+              当前生效策略：超过 {{ alertPolicy.overdueHours || 2 }} 小时未处理记为“超时”，催办达到 {{ alertPolicy.followUpEscalationThreshold || 2 }} 次记为“升级”。
+            </div>
+            <div class="audit-meta">
+              自动升级状态：{{ alertPolicy.autoEscalationEnabled ? '系统会按定时任务自动扫描并升级超时告警' : '仅保留人工手动触发升级，不自动扫描执行' }}
+            </div>
+            <div class="audit-meta" v-if="alertPolicy.updatedTime">
+              最近修改：{{ alertPolicy.updatedBy || '--' }} / {{ formatDateTimeValue(alertPolicy.updatedTime) }}
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;padding-top:12px;">
+              <button class="btn btn-outline" @click="resetAlertPolicyForm">恢复当前配置</button>
+              <button class="btn btn-primary" :disabled="!canManageAlertPolicy" @click="saveAlertPolicy">保存升级策略</button>
+            </div>
+          </section>
+
+          <section class="panel" style="margin-top:18px;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">告警演示台</div>
+                <div class="panel-subtitle">用于课程答辩时快速生成离线、故障、过压等演示告警，支持复用现有告警闭环</div>
+              </div>
+              <div class="toolbar">
+                <button class="btn btn-soft" @click="applyAlertDemoPreset('OFFLINE')">离线模板</button>
+                <button class="btn btn-soft" @click="applyAlertDemoPreset('FAULT')">故障模板</button>
+                <button class="btn btn-soft" @click="applyAlertDemoPreset('OVER_VOLTAGE')">过压模板</button>
+                <button class="btn btn-soft" @click="applyAlertDemoPreset('CHARGE_INTERRUPTED')">中断模板</button>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>演示充电桩</label>
+                <input v-model.trim="mockAlertForm.pileId" list="alert-pile-options" placeholder="例如 P001">
+                <datalist id="alert-pile-options">
+                  <option v-for="pile in alertWorkbenchPiles" :key="'alert-workbench-' + pile.pileId" :value="pile.pileId">{{ pile.pileName || pile.pileId }}</option>
+                </datalist>
+              </div>
+              <div class="form-group">
+                <label>告警类型</label>
+                <select v-model="mockAlertForm.alertType">
+                  <option value="OFFLINE">离线</option>
+                  <option value="FAULT">故障</option>
+                  <option value="OVER_VOLTAGE">过压</option>
+                  <option value="UNDER_VOLTAGE">欠压</option>
+                  <option value="OVERCURRENT">过流</option>
+                  <option value="CHARGE_INTERRUPTED">充电中断</option>
+                  <option value="DISCONNECT">断连</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>演示说明</label>
+              <textarea v-model.trim="mockAlertForm.message" rows="3" placeholder="例如：演示用，模拟设备离线超过 30 秒"></textarea>
+            </div>
+            <div class="modal-actions" style="justify-content:flex-start;padding-top:0;">
+              <button class="btn btn-outline" @click="loadAlertWorkbenchPiles">刷新桩列表</button>
+              <button class="btn btn-primary" @click="submitMockAlert">生成演示告警</button>
+            </div>
+          </section>
+
           <section class="panel">
             <div class="panel-header">
               <div>
                 <div class="panel-title">告警管理</div>
-                <div class="panel-subtitle">处理离线、异常电压和中断告警</div>
+                <div class="panel-subtitle">处理离线、异常电压和中断告警，并记录处置结果</div>
+              </div>
+              <div class="toolbar">
+                <button class="btn btn-outline" :disabled="selectableAlertIds.length === 0" @click="toggleSelectAllAlerts()">
+                  {{ allSelectableAlertsSelected ? '取消全选未处理' : '全选未处理' }}
+                </button>
+                <button class="btn btn-danger" :disabled="(alertSummary.overdueUnresolved || 0) === 0" @click="triggerAutoEscalation">
+                  自动升级超时告警
+                </button>
+                <button class="btn btn-soft" :disabled="selectedAlertIds.length === 0" @click="openBatchFollowUpAlertModal()">
+                  批量催办已选
+                </button>
+                <button class="btn btn-outline" :disabled="selectedAlertIds.length === 0" @click="openBatchAssignAlertModal()">
+                  批量指派已选
+                </button>
+                <button class="btn btn-primary" :disabled="selectedAlertIds.length === 0" @click="openBatchResolveAlertModal()">
+                  批量处理已选 ({{ selectedAlertIds.length }})
+                </button>
+                <button class="btn btn-outline" :disabled="alerts.length === 0" @click="exportAlertsCsv">导出当前告警</button>
+                <select v-model="alertResolvedFilter" @change="loadAlerts()">
+                  <option value="false">仅看未处理</option>
+                  <option value="true">仅看已处理</option>
+                  <option value="all">查看全部</option>
+                </select>
+                <select v-model="alertTypeFilter" @change="loadAlerts()">
+                  <option value="">全部类型</option>
+                  <option value="OFFLINE">离线</option>
+                  <option value="FAULT">故障</option>
+                  <option value="OVER_VOLTAGE">过压</option>
+                  <option value="UNDER_VOLTAGE">欠压</option>
+                  <option value="OVERCURRENT">过流</option>
+                  <option value="CHARGE_INTERRUPTED">充电中断</option>
+                  <option value="DISCONNECT">断连</option>
+                </select>
+                <select v-model="alertStageFilter" @change="loadAlerts()">
+                  <option value="">全部处置阶段</option>
+                  <option value="OVERDUE">超时未处理</option>
+                  <option value="FOLLOWED_UP">已催办</option>
+                  <option value="ASSIGNED">已指派</option>
+                  <option value="ESCALATED">已升级</option>
+                  <option value="REPEATED">重复触发</option>
+                  <option value="CRITICAL">高风险待处理</option>
+                  <option value="AUTO_ESCALATED">系统自动升级</option>
+                </select>
+                <select v-model="alertAssigneeFilter" @change="loadAlerts()">
+                  <option value="">全部责任人</option>
+                  <option value="__ME__">仅看我负责</option>
+                  <option value="__UNASSIGNED__">仅看未指派</option>
+                  <option v-for="handler in alertHandlers" :key="'assignee-filter-' + handler.username" :value="handler.username">
+                    {{ handler.displayName }}（{{ handler.username }}）
+                  </option>
+                </select>
+                <input v-model.trim="alertPileFilter" @keyup.enter="loadAlerts" placeholder="按桩编号筛选">
+                <button class="btn btn-soft" @click="loadAlerts">刷新告警</button>
               </div>
             </div>
-            <div v-if="alerts.length === 0" class="empty">暂无未处理告警</div>
+            <div v-if="alerts.length === 0" class="empty">当前筛选下暂无告警记录</div>
             <div v-for="a in alerts" :key="a.id" class="audit-item">
               <div class="audit-top">
                 <div class="chip-row">
-                  <span :class="'badge ' + alertBadge(a.alertType)">{{ a.alertType }}</span>
-                  <span>{{ a.message }}</span>
+                  <label v-if="!a.resolved" style="display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;">
+                    <input v-model="selectedAlertIds" type="checkbox" :value="a.id">
+                    <span>选择</span>
+                  </label>
+                  <span :class="'badge ' + alertBadge(a.alertType)">{{ alertTypeText(a.alertType) }}</span>
+                  <span :class="'badge ' + alertSeverityBadge(a.alertType)">{{ alertSeverityText(a.alertType) }}</span>
+                  <span :class="'badge ' + (a.resolved ? 'badge-green' : 'badge-yellow')">{{ a.resolved ? '已处理' : '待处理' }}</span>
+                  <span :class="'badge ' + alertStageBadge(a)">{{ alertStageText(a) }}</span>
+                  <span v-if="!a.resolved && a.assignedTo" class="badge badge-blue">责任人 {{ alertAssigneeText(a.assignedTo) }}</span>
+                  <span v-if="(a.occurrenceCount || 1) > 1" class="badge badge-yellow">累计触发 {{ a.occurrenceCount || 1 }} 次</span>
+                  <span v-if="!a.resolved && (a.followUpCount || 0) > 0" class="badge badge-blue">已催办 {{ a.followUpCount || 0 }} 次</span>
+                  <span v-if="!a.resolved && (a.followUpCount || 0) >= alertEscalationThreshold()" class="badge badge-red">建议升级</span>
+                  <span>充电桩 {{ a.pileId }}</span>
                 </div>
-                <button class="btn btn-primary" @click="resolveAlert(a.id)">处理</button>
+                <div class="chip-row" v-if="!a.resolved">
+                  <button v-if="canRemoteControl" class="btn btn-outline" @click="openAlertPileControl(a)">远程处置</button>
+                  <button v-if="!a.assignedTo" class="btn btn-soft" @click="claimAlertForMe(a)">认领给我</button>
+                  <button class="btn btn-outline" @click="openAssignAlertModal(a)">{{ a.assignedTo ? '改派' : '认领/指派' }}</button>
+                  <button class="btn btn-soft" @click="openFollowUpAlertModal(a)">催办</button>
+                  <button class="btn btn-primary" @click="openResolveAlertModal(a)">处理</button>
+                </div>
               </div>
-              <div class="audit-meta">{{ a.createTime }}</div>
+              <div style="margin-bottom:8px;">{{ a.message }}</div>
+              <div class="audit-meta">创建时间：{{ a.createTime }}</div>
+              <div class="audit-meta">当前阶段：{{ alertStageText(a) }}</div>
+              <div class="audit-meta">处置轨迹：{{ alertHandlingPath(a) }}</div>
+              <div class="audit-meta" v-if="!a.resolved && a.assignedTo">责任人：{{ alertAssigneeText(a.assignedTo) }} / {{ formatDateTimeValue(a.assignedTime) }}</div>
+              <div class="audit-meta" v-if="!a.resolved && a.assignNote">指派说明：{{ a.assignNote }}</div>
+              <div class="audit-meta" v-if="(a.occurrenceCount || 1) > 1">最近触发时间：{{ formatDateTimeValue(a.lastOccurrenceTime) }}，累计触发 {{ a.occurrenceCount || 1 }} 次</div>
+              <div class="audit-meta">{{ a.resolved ? '处理耗时' : '待处理时长' }}：{{ alertDurationText(a) }}</div>
+              <div class="audit-meta" v-if="!a.resolved">处置建议：{{ alertHandlingTip(a) }}</div>
+              <div class="audit-meta" v-if="!a.resolved && isAlertOverdue(a)">提醒：该告警已超过 {{ alertPolicy.overdueHours || 2 }} 小时未处理，建议优先跟进。</div>
+              <div class="audit-meta" v-if="!a.resolved && (a.followUpCount || 0) > 0">最近催办：{{ followUpActorText(a.lastFollowUpBy) }} / {{ formatDateTimeValue(a.lastFollowUpTime) }}，累计 {{ a.followUpCount || 0 }} 次</div>
+              <div class="audit-meta" v-if="!a.resolved && a.lastFollowUpNote">催办说明：{{ a.lastFollowUpNote }}</div>
+              <div class="audit-meta" v-if="a.resolved">处理人：{{ a.resolvedBy || '--' }}，处理时间：{{ a.resolveTime || '--' }}</div>
+              <div class="audit-meta" v-if="a.resolveNote">处理说明：{{ a.resolveNote }}</div>
+            </div>
+          </section>
+        </template>
+
+        <template v-if="page === 'notifications'">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="label">通知总数</div>
+              <div class="value">{{ notificationSummary.total || 0 }}</div>
+              <div class="sub">当前管理员可查看的全部通知记录</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">未读通知</div>
+              <div class="value" style="color:var(--danger)">{{ notificationSummary.unread || 0 }}</div>
+              <div class="sub">尚未确认处理的后台提醒</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">高优先级未读</div>
+              <div class="value" style="color:var(--warning)">{{ notificationSummary.highPriorityUnread || 0 }}</div>
+              <div class="sub">升级告警等需要优先跟进的消息</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">已读通知</div>
+              <div class="value" style="color:var(--accent)">{{ notificationSummary.read || 0 }}</div>
+              <div class="sub">已经确认查看过的消息记录</div>
+            </div>
+          </div>
+
+          <section class="panel" style="margin-top:18px;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">管理员消息中心</div>
+                <div class="panel-subtitle">把告警催办、责任人指派和自动升级通知沉淀为可追踪记录</div>
+              </div>
+              <div class="toolbar">
+                <button class="btn btn-outline" :disabled="(notificationSummary.unread || 0) === 0" @click="markAllNotificationsRead">全部标记已读</button>
+                <select v-model="notificationReadFilter" @change="applyNotificationFilter">
+                  <option value="unread">仅看未读</option>
+                  <option value="all">查看全部</option>
+                  <option value="read">仅看已读</option>
+                </select>
+                <select v-model="notificationCategoryFilter" @change="applyNotificationFilter">
+                  <option value="">全部类型</option>
+                  <option value="ALERT_ASSIGNMENT">责任人指派</option>
+                  <option value="ALERT_FOLLOW_UP">告警催办</option>
+                  <option value="ALERT_ESCALATION">告警升级</option>
+                </select>
+                <button class="btn btn-soft" @click="loadNotifications">刷新通知</button>
+              </div>
+            </div>
+            <div v-if="notifications.length === 0" class="empty">当前筛选下暂无通知记录</div>
+            <div v-for="item in notifications" :key="item.id" class="audit-item">
+              <div class="audit-top">
+                <div class="chip-row">
+                  <span :class="'badge ' + notificationCategoryBadge(item.category)">{{ notificationCategoryText(item.category) }}</span>
+                  <span :class="'badge ' + notificationPriorityBadge(item.priorityLevel)">{{ notificationPriorityText(item.priorityLevel) }}</span>
+                  <span :class="'badge ' + (item.readStatus ? 'badge-green' : 'badge-red')">{{ item.readStatus ? '已读' : '未读' }}</span>
+                </div>
+                <div class="audit-meta">{{ formatDateTimeValue(item.createTime) }}</div>
+              </div>
+              <div style="margin-bottom:8px;font-weight:600;">{{ item.title }}</div>
+              <div style="white-space:pre-line;margin-bottom:8px;">{{ item.content }}</div>
+              <div class="audit-meta">发送人：{{ item.sender || '--' }}</div>
+              <div class="audit-meta" v-if="item.readStatus">已读时间：{{ formatDateTimeValue(item.readTime) }}</div>
+              <div class="audit-meta" v-if="item.relatedType || item.relatedId">关联对象：{{ item.relatedType || '--' }} / {{ item.relatedId || '--' }}</div>
+              <div class="chip-row" style="margin-top:10px;">
+                <button v-if="!item.readStatus" class="btn btn-outline" @click="markNotificationRead(item)">标记已读</button>
+                <button v-if="canViewAlerts" class="btn btn-soft" @click="openNotificationTarget(item)">去告警中心</button>
+              </div>
+            </div>
+            <div class="table-footer">
+              <div class="panel-hint">共 {{ notificationPagination.total }} 条通知，当前第 {{ notificationPagination.page + 1 }} / {{ notificationTotalPages }} 页</div>
+              <div class="pager">
+                <button class="btn btn-outline" :disabled="notificationPagination.page === 0" @click="changeNotificationPage(notificationPagination.page - 1)">上一页</button>
+                <button class="btn btn-outline" :disabled="notificationPagination.page + 1 >= notificationTotalPages" @click="changeNotificationPage(notificationPagination.page + 1)">下一页</button>
+              </div>
             </div>
           </section>
         </template>
@@ -808,7 +1402,7 @@ canvas { max-height: 280px; }
             <div class="panel-header">
               <div>
                 <div class="panel-title">管理员账号</div>
-                <div class="panel-subtitle">仅 `SUPER_ADMIN` 可创建、停用或重置管理员密码</div>
+                <div class="panel-subtitle">仅 `SUPER_ADMIN` 可创建、停用或重置管理员密码，支持分页查看</div>
               </div>
               <button class="btn btn-primary" @click="openAdminModal()" :disabled="!canManageAdmins">新增管理员</button>
             </div>
@@ -835,6 +1429,13 @@ canvas { max-height: 280px; }
                 </tbody>
               </table>
             </div>
+            <div class="table-footer">
+              <div class="panel-hint">共 {{ adminPagination.total }} 个管理员账号，当前第 {{ adminPagination.page + 1 }} / {{ adminTotalPages }} 页</div>
+              <div class="pager">
+                <button class="btn btn-outline" :disabled="adminPagination.page === 0" @click="changeAdminPage(adminPagination.page - 1)">上一页</button>
+                <button class="btn btn-outline" :disabled="adminPagination.page + 1 >= adminTotalPages" @click="changeAdminPage(adminPagination.page + 1)">下一页</button>
+              </div>
+            </div>
           </section>
         </template>
 
@@ -843,7 +1444,7 @@ canvas { max-height: 280px; }
             <div class="panel-header">
               <div>
                 <div class="panel-title">审计日志</div>
-                <div class="panel-subtitle">管理员关键操作留痕</div>
+                <div class="panel-subtitle">管理员关键操作留痕，支持分页追踪</div>
               </div>
             </div>
             <div v-if="auditLogs.length === 0" class="empty">暂无审计日志</div>
@@ -858,7 +1459,278 @@ canvas { max-height: 280px; }
               <div class="audit-meta">对象：{{ log.targetType }} / {{ log.targetId || '--' }}</div>
               <div class="audit-meta" v-if="log.detailJson">明细：{{ log.detailJson }}</div>
             </div>
+            <div class="table-footer">
+              <div class="panel-hint">共 {{ auditPagination.total }} 条审计日志，当前第 {{ auditPagination.page + 1 }} / {{ auditTotalPages }} 页</div>
+              <div class="pager">
+                <button class="btn btn-outline" :disabled="auditPagination.page === 0" @click="changeAuditPage(auditPagination.page - 1)">上一页</button>
+                <button class="btn btn-outline" :disabled="auditPagination.page + 1 >= auditTotalPages" @click="changeAuditPage(auditPagination.page + 1)">下一页</button>
+              </div>
+            </div>
           </section>
+        </template>
+
+        <template v-if="page === 'report'">
+          <div class="print-report">
+            <section class="panel">
+              <div class="report-hero">
+                <div>
+                  <div class="report-title">运营汇总打印页</div>
+                  <div class="report-meta">适合课程答辩、阶段汇报和打印留档</div>
+                  <div class="report-meta">生成时间：{{ reportSnapshotAt || '--' }}</div>
+                </div>
+                <div class="chip-row">
+                  <span class="report-chip">角色：{{ auth.profile.roleCode }}</span>
+                  <span class="report-chip">账号：{{ auth.profile.username }}</span>
+                </div>
+              </div>
+            </section>
+
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="label">今日订单</div>
+                <div class="value" style="color:var(--accent)">{{ dash.todayOrders }}</div>
+                <div class="sub">今日新增充电订单</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">今日营收</div>
+                <div class="value" style="color:var(--success)">¥{{ dash.todayRevenue }}</div>
+                <div class="sub">今日已完成订单收入</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">未处理告警</div>
+                <div class="value" style="color:var(--danger)">{{ canViewAlerts ? (alertSummary.unresolved || 0) : '--' }}</div>
+                <div class="sub">{{ canViewAlerts ? '当前待跟进风险项' : '当前角色无告警查看权限' }}</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">活跃设备</div>
+                <div class="value">{{ dash.idlePiles + dash.chargingPiles }}</div>
+                <div class="sub">空闲 {{ dash.idlePiles }} / 充电中 {{ dash.chargingPiles }}</div>
+              </div>
+            </div>
+
+            <div class="report-grid">
+              <section class="panel">
+                <div class="panel-title">设备与告警摘要</div>
+                <div class="mini-list">
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">设备总量</div>
+                      <div class="mini-list-sub">当前接入充电桩规模</div>
+                    </div>
+                    <div class="mini-list-value">{{ dash.totalPiles || 0 }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">故障 / 离线</div>
+                      <div class="mini-list-sub">需要优先巡检的设备状态</div>
+                    </div>
+                    <div class="mini-list-value">{{ dash.faultPiles || 0 }} / {{ dash.offlinePiles || 0 }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">告警总量</div>
+                      <div class="mini-list-sub">累计记录的设备异常</div>
+                    </div>
+                    <div class="mini-list-value">{{ canViewAlerts ? (alertSummary.total || 0) : '--' }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">高风险告警类型</div>
+                      <div class="mini-list-sub">故障、过压、欠压、过流</div>
+                    </div>
+                    <div class="mini-list-value">{{ canViewAlerts ? (alertSummary.fault || 0) : '--' }}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel" v-if="dailyFinance">
+                <div class="panel-title">单日财务摘要</div>
+                <div class="mini-list">
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">日报日期</div>
+                      <div class="mini-list-sub">当前选中的日报口径</div>
+                    </div>
+                    <div class="mini-list-value">{{ dailyFinance.date }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">总营收</div>
+                      <div class="mini-list-sub">电费 + 服务费</div>
+                    </div>
+                    <div class="mini-list-value">¥{{ formatMoney(dailyFinance.totalRevenue) }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">完成订单 / 总订单</div>
+                      <div class="mini-list-sub">业务完成质量</div>
+                    </div>
+                    <div class="mini-list-value">{{ dailyFinance.completedOrders || 0 }} / {{ dailyFinance.totalOrders || 0 }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">总电量 / 平均客单</div>
+                      <div class="mini-list-sub">能源使用与收入效率</div>
+                    </div>
+                    <div class="mini-list-value">{{ Number(dailyFinance.totalEnergy || 0).toFixed(2) }} kWh / ¥{{ formatMoney(dailyFinance.avgOrderFee) }}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel" v-if="operationsSnapshot">
+                <div class="panel-title">固定日报摘要</div>
+                <div class="panel-subtitle">适合直接放进课程报告、阶段汇报或答辩讲稿</div>
+                <div class="modal-copy" style="margin-bottom:16px;">{{ operationsSnapshot.highlightSummary }}</div>
+                <div class="chip-row">
+                  <span class="report-chip">日报口径：{{ operationsSnapshot.dailyDate }}</span>
+                  <span class="report-chip">月趋势：{{ operationsSnapshot.trendMonth }}</span>
+                  <span class="report-chip">峰值时段：{{ operationsSnapshot.peakHour == null ? '--' : String(operationsSnapshot.peakHour).padStart(2, '0') + ':00' }}</span>
+                </div>
+              </section>
+            </div>
+
+            <div class="report-grid">
+              <section class="panel" v-if="displayStationRevenue.length">
+                <div class="panel-title">重点站点营收</div>
+                <div class="panel-subtitle">当前筛选区间内营收表现最好的站点</div>
+                <div class="mini-list">
+                  <div class="mini-list-item" v-for="item in displayStationRevenue" :key="'report-' + item.stationId">
+                    <div>
+                      <div class="mini-list-main">{{ item.stationName }}</div>
+                      <div class="mini-list-sub">{{ item.totalOrders }} 单 / {{ Number(item.totalEnergy || 0).toFixed(2) }} kWh</div>
+                    </div>
+                    <div class="mini-list-value">¥{{ formatMoney(item.totalRevenue) }}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-title">重点待处理告警</div>
+                <div class="panel-subtitle">{{ canViewAlerts ? '优先展示未处理与高风险告警' : '当前角色不展示告警明细' }}</div>
+                <div v-if="!canViewAlerts" class="empty">当前角色没有告警查看权限，因此不展示告警明细。</div>
+                <div v-else-if="reportAlerts.length === 0" class="empty">当前没有需要重点展示的未处理告警</div>
+                <div v-else class="mini-list">
+                  <div class="mini-list-item" v-for="item in reportAlerts" :key="'report-alert-' + item.id">
+                    <div>
+                      <div class="mini-list-main">{{ item.pileId }} / {{ alertTypeText(item.alertType) }}</div>
+                      <div class="mini-list-sub">{{ item.message }}</div>
+                      <div class="mini-list-sub">风险：{{ alertSeverityText(item.alertType) }}，待处理：{{ alertDurationText(item) }}</div>
+                    </div>
+                    <div class="mini-list-value">{{ item.resolved ? '已处理' : '待处理' }}</div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </template>
+
+        <template v-if="page === 'showcase'">
+          <div class="print-report">
+            <section class="panel">
+              <div class="report-hero">
+                <div>
+                  <div class="report-title">答辩亮点与演示脚本</div>
+                  <div class="report-meta">把管理闭环、告警闭环、远程处置和运营分析压缩成一页，方便现场讲解</div>
+                  <div class="report-meta">建议先演示告警发现，再演示远程处置，最后用汇总页收口</div>
+                </div>
+                <div class="chip-row">
+                  <span class="report-chip">适用角色：{{ auth.profile.roleCode }}</span>
+                  <span class="report-chip">项目定位：课程作业 / 可演示原型</span>
+                </div>
+              </div>
+            </section>
+
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="label">待处理告警</div>
+                <div class="value" style="color:var(--danger)">{{ canViewAlerts ? (alertSummary.unresolved || 0) : '--' }}</div>
+                <div class="sub">适合现场演示催办、升级和远程处置</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">活跃充电桩</div>
+                <div class="value">{{ dash.idlePiles + dash.chargingPiles }}</div>
+                <div class="sub">可说明平台已具备设备运行视图</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">今日营收</div>
+                <div class="value" style="color:var(--success)">{{ canViewFinanceSummary ? ('¥' + dash.todayRevenue) : '--' }}</div>
+                <div class="sub">{{ canViewFinanceSummary ? '适合展示运营分析能力' : '当前角色不展示财务数据' }}</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">演示告警模板</div>
+                <div class="value">4 类</div>
+                <div class="sub">离线、故障、过压、充电中断</div>
+              </div>
+            </div>
+
+            <div class="report-grid">
+              <section class="panel">
+                <div class="panel-title">项目亮点</div>
+                <div class="mini-list">
+                  <div class="mini-list-item" v-for="item in showcaseHighlights" :key="'showcase-highlight-' + item.title">
+                    <div>
+                      <div class="mini-list-main">{{ item.title }}</div>
+                      <div class="mini-list-sub">{{ item.summary }}</div>
+                    </div>
+                    <div class="mini-list-value">{{ item.value }}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-title">推荐演示顺序</div>
+                <div class="mini-list">
+                  <div class="mini-list-item" v-for="item in showcaseDemoSteps" :key="'showcase-step-' + item.step">
+                    <div>
+                      <div class="mini-list-main">步骤 {{ item.step }}：{{ item.title }}</div>
+                      <div class="mini-list-sub">{{ item.desc }}</div>
+                    </div>
+                    <div class="mini-list-value">{{ item.focus }}</div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="report-grid">
+              <section class="panel">
+                <div class="panel-title">可直接讲的总结</div>
+                <div class="modal-copy">
+                  {{ operationsSnapshot ? operationsSnapshot.highlightSummary : '本项目不仅完成了用户端、后端和设备模拟链路打通，还补齐了管理端核心能力。' }}
+                  <br><br>
+                  本项目不仅完成了用户端、后端和设备模拟链路打通，还补齐了管理端核心能力。
+                  在管理端中，系统已经具备告警发现、责任人指派、风险统计、重复合并、人工催办、自动升级、管理员通知、远程处置和审计留痕等完整闭环，
+                  同时还能通过演示告警台快速模拟异常场景，适合课程答辩现场展示。
+                </div>
+              </section>
+
+              <section class="panel">
+                <div class="panel-title">当前数据支撑</div>
+                <div class="mini-list">
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">设备与告警</div>
+                      <div class="mini-list-sub">总设备 {{ dash.totalPiles || 0 }} 台，未处理告警 {{ canViewAlerts ? (alertSummary.unresolved || 0) : '--' }} 条</div>
+                    </div>
+                    <div class="mini-list-value">{{ canViewAlerts ? (alertSummary.criticalUnresolved || 0) : '--' }}</div>
+                  </div>
+                  <div class="mini-list-item">
+                    <div>
+                      <div class="mini-list-main">自动化处置</div>
+                      <div class="mini-list-sub">支持超时自动升级、管理员通知、重复告警合并和直达远程控制台</div>
+                    </div>
+                    <div class="mini-list-value">已接通</div>
+                  </div>
+                  <div class="mini-list-item" v-if="displayStationRevenue.length">
+                    <div>
+                      <div class="mini-list-main">运营分析</div>
+                      <div class="mini-list-sub">当前营收表现最好的站点：{{ displayStationRevenue[0].stationName }}</div>
+                    </div>
+                    <div class="mini-list-value">¥{{ formatMoney(displayStationRevenue[0].totalRevenue) }}</div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
         </template>
       </main>
     </div>
@@ -914,6 +1786,197 @@ canvas { max-height: 280px; }
       </div>
     </div>
 
+    <div class="modal-overlay" v-if="showBalanceModal" @click.self="closeBalanceModal">
+      <div class="modal">
+        <div class="modal-title">调整用户余额</div>
+        <div class="form-group"><label>用户</label><input :value="selectedUser ? (selectedUser.nickname || ('用户 #' + selectedUser.id)) : ''" disabled></div>
+        <div class="form-group"><label>调整金额</label><input v-model.number="balanceForm.amount" type="number" step="0.01" placeholder="正数为充值，负数为扣减"></div>
+        <div class="form-group"><label>原因说明</label><textarea v-model.trim="balanceForm.reason" rows="3" placeholder="例如：人工补偿、充值修正、异常退款"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeBalanceModal">取消</button>
+          <button class="btn btn-primary" @click="submitBalanceAdjust">提交</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showUserDetailModal" @click.self="closeUserDetailModal">
+      <div class="modal">
+        <div class="modal-title">用户详情</div>
+        <div class="form-grid" v-if="userDetail">
+          <div class="form-group"><label>用户 ID</label><input :value="userDetail.id" disabled></div>
+          <div class="form-group"><label>昵称</label><input :value="userDetail.nickname || '--'" disabled></div>
+          <div class="form-group"><label>手机号</label><input :value="userDetail.phone || '--'" disabled></div>
+          <div class="form-group"><label>余额</label><input :value="'¥' + formatMoney(userDetail.balance)" disabled></div>
+          <div class="form-group"><label>状态</label><input :value="userDetail.status === 0 ? '正常' : '已封禁'" disabled></div>
+          <div class="form-group"><label>注册时间</label><input :value="userDetail.createTime || '--'" disabled></div>
+          <div class="form-group" style="grid-column: 1 / -1;"><label>OpenID</label><input :value="userDetail.openId || '--'" disabled></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeUserDetailModal">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showRechargeHistoryModal" @click.self="closeRechargeHistoryModal">
+      <div class="modal">
+        <div class="modal-title">余额调整记录</div>
+        <div class="form-group"><label>用户</label><input :value="selectedUser ? (selectedUser.nickname || ('用户 #' + selectedUser.id)) : ''" disabled></div>
+        <div v-if="rechargeHistory.length === 0" class="empty">当前用户还没有余额调整记录</div>
+        <div v-else class="mini-list">
+          <div class="mini-list-item" v-for="item in rechargeHistory" :key="item.id">
+            <div>
+              <div class="mini-list-main">{{ Number(item.amount || 0) >= 0 ? '余额增加' : '余额扣减' }}</div>
+              <div class="mini-list-sub">操作人：{{ item.adminUsername || '--' }}</div>
+              <div class="mini-list-sub">原因：{{ item.reason || '未填写' }}</div>
+              <div class="mini-list-sub">时间：{{ item.createTime || '--' }}</div>
+            </div>
+            <div class="mini-list-value">
+              {{ Number(item.amount || 0) >= 0 ? '+' : '' }}¥{{ formatMoney(item.amount) }}
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeRechargeHistoryModal">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showPileControlModal" @click.self="closePileControlModal">
+      <div class="modal">
+        <div class="modal-title">充电桩远程控制</div>
+        <div class="form-group"><label>目标充电桩</label><input :value="selectedPile ? (selectedPile.pileId + ' / ' + (selectedPile.pileName || '--')) : ''" disabled></div>
+        <div class="chip-row" style="margin-bottom:16px;">
+          <button class="btn btn-soft" @click="rebootPile">重启设备</button>
+          <button class="btn btn-outline" @click="toggleRemoteEnable">{{ selectedPile && selectedPile.status === 0 ? '远程停用' : '远程启用' }}</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>固件版本</label>
+            <input v-model.trim="firmwareForm.version" placeholder="例如 v1.0.3">
+          </div>
+          <div class="form-group">
+            <label>固件地址</label>
+            <input v-model.trim="firmwareForm.url" placeholder="https://example.com/firmware.bin">
+          </div>
+        </div>
+        <div class="modal-actions" style="margin-top:0;margin-bottom:16px;">
+          <button class="btn btn-primary" @click="submitFirmwareUpdate">下发固件升级</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>最大功率(kW)</label>
+            <input v-model.number="pileParamsForm.maxPower" type="number" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>最大电流(A)</label>
+            <input v-model.number="pileParamsForm.maxCurrent" type="number" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>超时时间(秒)</label>
+            <input v-model.number="pileParamsForm.timeout" type="number">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closePileControlModal">关闭</button>
+          <button class="btn btn-primary" @click="submitPileParams">下发参数</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showResolveAlertModal" @click.self="closeResolveAlertModal">
+      <div class="modal">
+        <div class="modal-title">处理告警</div>
+        <div class="form-group"><label>告警对象</label><input :value="selectedAlert ? (selectedAlert.pileId + ' / ' + alertTypeText(selectedAlert.alertType)) : ''" disabled></div>
+        <div class="form-group"><label>告警内容</label><textarea :value="selectedAlert ? selectedAlert.message : ''" rows="3" disabled></textarea></div>
+        <div class="form-group"><label>处理说明</label><textarea v-model.trim="resolveAlertForm.resolveNote" rows="4" placeholder="例如：已通知现场人员检查，确认恢复正常"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeResolveAlertModal">取消</button>
+          <button class="btn btn-primary" @click="submitAlertResolution">确认处理</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showBatchResolveAlertModal" @click.self="closeBatchResolveAlertModal">
+      <div class="modal">
+        <div class="modal-title">批量处理告警</div>
+        <div class="form-group"><label>已选告警数量</label><input :value="selectedAlertIds.length + ' 条'" disabled></div>
+        <div class="form-group"><label>处理说明</label><textarea v-model.trim="batchResolveAlertForm.resolveNote" rows="4" placeholder="例如：已统一通知值班人员检查离线设备，并完成首轮排查"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeBatchResolveAlertModal">取消</button>
+          <button class="btn btn-primary" @click="submitBatchAlertResolution">确认批量处理</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showFollowUpAlertModal" @click.self="closeFollowUpAlertModal">
+      <div class="modal">
+        <div class="modal-title">催办告警</div>
+        <div class="form-group"><label>告警对象</label><input :value="selectedAlert ? (selectedAlert.pileId + ' / ' + alertTypeText(selectedAlert.alertType)) : ''" disabled></div>
+        <div class="form-group"><label>当前催办次数</label><input :value="selectedAlert ? ((selectedAlert.followUpCount || 0) + ' 次') : '0 次'" disabled></div>
+        <div class="form-group"><label>催办说明</label><textarea v-model.trim="followUpAlertForm.followUpNote" rows="4" placeholder="例如：已再次通知值班人员，要求 30 分钟内反馈排查结果"></textarea></div>
+        <div class="audit-meta">提交后会自动通知值班管理员；催办达到 {{ alertPolicy.followUpEscalationThreshold || 2 }} 次及以上时，系统会按升级告警口径记录。</div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeFollowUpAlertModal">取消</button>
+          <button class="btn btn-primary" @click="submitAlertFollowUp">确认催办</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showBatchFollowUpAlertModal" @click.self="closeBatchFollowUpAlertModal">
+      <div class="modal">
+        <div class="modal-title">批量催办告警</div>
+        <div class="form-group"><label>已选告警数量</label><input :value="selectedAlertIds.length + ' 条'" disabled></div>
+        <div class="form-group"><label>催办说明</label><textarea v-model.trim="batchFollowUpAlertForm.followUpNote" rows="4" placeholder="例如：已统一催办现场值班人员，对超时告警进行二次确认"></textarea></div>
+        <div class="audit-meta">提交后会批量通知值班管理员，适合处理离线或超时未处理告警。</div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeBatchFollowUpAlertModal">取消</button>
+          <button class="btn btn-primary" @click="submitBatchAlertFollowUp">确认批量催办</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showAssignAlertModal" @click.self="closeAssignAlertModal">
+      <div class="modal">
+        <div class="modal-title">认领/指派告警</div>
+        <div class="form-group"><label>告警对象</label><input :value="selectedAlert ? (selectedAlert.pileId + ' / ' + alertTypeText(selectedAlert.alertType)) : ''" disabled></div>
+        <div class="form-group">
+          <label>责任人</label>
+          <select v-model="assignAlertForm.assignedTo">
+            <option value="">请选择责任人</option>
+            <option v-for="handler in alertHandlers" :key="'alert-handler-' + handler.username" :value="handler.username">
+              {{ handler.displayName }}（{{ handler.roleCode }} / {{ handler.username }}）
+            </option>
+          </select>
+        </div>
+        <div class="form-group"><label>指派说明</label><textarea v-model.trim="assignAlertForm.assignNote" rows="4" placeholder="例如：该告警由值班运维负责跟进，需在 30 分钟内反馈排查进度"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeAssignAlertModal">取消</button>
+          <button class="btn btn-primary" @click="submitAlertAssignment">确认指派</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showBatchAssignAlertModal" @click.self="closeBatchAssignAlertModal">
+      <div class="modal">
+        <div class="modal-title">批量指派告警</div>
+        <div class="form-group"><label>已选告警数量</label><input :value="selectedAlertIds.length + ' 条'" disabled></div>
+        <div class="form-group">
+          <label>责任人</label>
+          <select v-model="batchAssignAlertForm.assignedTo">
+            <option value="">请选择责任人</option>
+            <option v-for="handler in alertHandlers" :key="'batch-alert-handler-' + handler.username" :value="handler.username">
+              {{ handler.displayName }}（{{ handler.roleCode }} / {{ handler.username }}）
+            </option>
+          </select>
+        </div>
+        <div class="form-group"><label>指派说明</label><textarea v-model.trim="batchAssignAlertForm.assignNote" rows="4" placeholder="例如：本批超时告警统一指派给当班客服和运维联合跟进"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeBatchAssignAlertModal">取消</button>
+          <button class="btn btn-primary" @click="submitBatchAlertAssignment">确认批量指派</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-overlay" v-if="showAdminModal" @click.self="showAdminModal = false">
       <div class="modal">
         <div class="modal-title">新增管理员</div>
@@ -941,6 +2004,17 @@ canvas { max-height: 280px; }
         </div>
       </div>
     </div>
+
+    <div class="modal-overlay" v-if="showConfirmModal" @click.self="closeConfirmModal">
+      <div class="modal" style="width:min(520px, calc(100vw - 32px));">
+        <div class="modal-title">{{ confirmState.title }}</div>
+        <div class="modal-copy">{{ confirmState.message }}</div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeConfirmModal">取消</button>
+          <button :class="confirmState.tone === 'danger' ? 'btn btn-danger' : 'btn btn-primary'" @click="submitConfirmModal">{{ confirmState.confirmText }}</button>
+        </div>
+      </div>
+    </div>
   </template>
 </div>
 
@@ -948,6 +2022,25 @@ canvas { max-height: 280px; }
 const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
 const API = window.localStorage.getItem('ev-admin-api-base') || 'http://localhost:8080';
 const STORAGE_KEY = 'ev-admin-auth';
+
+function resolveAdminErrorMessage(code, errorCode, message) {
+  if (errorCode === 'NETWORK_ERROR') return '网络请求失败，请检查后端服务是否已启动';
+  if (errorCode === 'ADMIN_AUTH_REQUIRED') return '登录状态已失效，请重新登录';
+  if (errorCode === 'ADMIN_PERMISSION_DENIED') return '当前账号没有此操作权限';
+  if (errorCode === 'ADMIN_INVALID_DATE') return message || '日期格式不正确';
+  if (errorCode === 'ADMIN_INVALID_MONTH') return message || '月份格式不正确';
+  if (errorCode === 'ADMIN_INVALID_DATE_RANGE') return message || '开始日期不能晚于结束日期';
+  if (errorCode === 'ADMIN_INVALID_ALERT_TYPE') return message || '告警类型不合法';
+  if (errorCode === 'ADMIN_INVALID_ALERT_STAGE') return message || '告警阶段筛选条件不合法';
+  if (errorCode === 'ADMIN_INVALID_ALERT_IDS') return message || '批量告警编号不合法';
+  if (errorCode === 'ADMIN_INVALID_ALERT_ID') return message || '告警编号不合法';
+  if (errorCode === 'ADMIN_PILE_ID_REQUIRED') return message || '充电桩编号不能为空';
+  if (errorCode === 'ADMIN_PILE_NOT_FOUND') return message || '充电桩不存在';
+  if (errorCode === 'ADMIN_INTERNAL_ERROR') return '系统处理失败，请稍后重试';
+  if (code === 401) return '登录状态已失效，请重新登录';
+  if (code === 403) return '当前账号没有此操作权限';
+  return message || '请求失败';
+}
 
 async function request(url, method = 'GET', data = null, token = '') {
   const headers = { 'Content-Type': 'application/json' };
@@ -957,16 +2050,39 @@ async function request(url, method = 'GET', data = null, token = '') {
 
   try {
     const res = await fetch(API + url, options);
-    const json = await res.json();
-    if (res.status === 401) throw new Error(json.message || '未授权');
-    return json;
+    let json = null;
+    try {
+      json = await res.json();
+    } catch (_) {
+      json = { code: res.status, errorCode: null, message: res.ok ? 'success' : `请求失败(${res.status})`, data: null };
+    }
+    if (!res.ok) {
+      return {
+        code: json.code || res.status,
+        errorCode: json.errorCode || null,
+        message: resolveAdminErrorMessage(json.code || res.status, json.errorCode || null, json.message || `请求失败(${res.status})`),
+        data: json.data ?? null
+      };
+    }
+    return {
+      code: json.code || 200,
+      errorCode: json.errorCode || null,
+      message: json.message || 'success',
+      data: json.data ?? null
+    };
   } catch (error) {
-    return { code: 500, message: error.message || '请求失败', data: null };
+    return {
+      code: 500,
+      errorCode: 'NETWORK_ERROR',
+      message: resolveAdminErrorMessage(500, 'NETWORK_ERROR', error.message || '请求失败'),
+      data: null
+    };
   }
 }
 
 createApp({
   setup() {
+    const notice = reactive({ show: false, type: 'success', message: '' });
     const auth = reactive({
       ready: false,
       loading: false,
@@ -979,18 +2095,86 @@ createApp({
 
     const page = ref('dashboard');
     const dash = reactive({ todayOrders: 0, todayRevenue: '0.00', totalPiles: 0, idlePiles: 0, chargingPiles: 0, faultPiles: 0, offlinePiles: 0 });
+    const defaultFinanceDate = formatDate(new Date());
+    const defaultRangeStartDate = formatDate(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000));
+    const reportSnapshotAt = ref('');
+    const financeFilters = reactive({
+      trendMonth: defaultFinanceDate.slice(0, 7),
+      dailyDate: defaultFinanceDate,
+      rangeStartDate: defaultRangeStartDate,
+      rangeEndDate: defaultFinanceDate,
+      usageDate: defaultFinanceDate
+    });
+    const dailyFinance = ref(null);
     const monthlyReport = ref({ dailyTrends: [] });
     const hourlyUsage = ref([]);
     const stationRevenue = ref([]);
+    const operationsSnapshot = ref(null);
     const stations = ref([]);
     const piles = ref([]);
+    const alertWorkbenchPiles = ref([]);
     const pileFilter = ref('');
+    const selectedPileIds = ref([]);
     const pricingStationId = ref('');
     const pricingStations = ref([]);
     const pricingRules = ref([]);
+    const users = ref([]);
+    const userStatusFilter = ref('');
+    const userPagination = reactive({ page: 0, size: 10, total: 0 });
     const alerts = ref([]);
+    const alertHandlers = ref([]);
+    const alertResolvedFilter = ref('false');
+    const alertTypeFilter = ref('');
+    const alertStageFilter = ref('');
+    const alertAssigneeFilter = ref('');
+    const alertPileFilter = ref('');
+    const notifications = ref([]);
+    const notificationReadFilter = ref('unread');
+    const notificationCategoryFilter = ref('');
+    const notificationSummary = reactive({
+      total: 0,
+      unread: 0,
+      read: 0,
+      highPriorityUnread: 0
+    });
+    const notificationPagination = reactive({ page: 0, size: 10, total: 0 });
+    const alertPolicy = reactive({
+      autoEscalationEnabled: true,
+      overdueHours: 2,
+      followUpEscalationThreshold: 2,
+      updatedBy: '',
+      updatedTime: ''
+    });
+    const alertPolicyForm = reactive({
+      autoEscalationEnabled: true,
+      overdueHours: 2,
+      followUpEscalationThreshold: 2
+    });
+    const alertSummary = reactive({
+      total: 0,
+      unresolved: 0,
+      resolved: 0,
+      offline: 0,
+      fault: 0,
+      interrupted: 0,
+      overdueUnresolved: 0,
+      criticalUnresolved: 0,
+      followedUpUnresolved: 0,
+      assignedUnresolved: 0,
+      escalatedUnresolved: 0,
+      repeatedUnresolved: 0,
+      resolvedToday: 0,
+      avgResolveMinutes: 0,
+      typeDistribution: [],
+      topPiles: [],
+      recentTrend: []
+    });
+    const selectedAlertIds = ref([]);
+    const reportAlertItems = ref([]);
     const adminAccounts = ref([]);
+    const adminPagination = reactive({ page: 0, size: 10, total: 0 });
     const auditLogs = ref([]);
+    const auditPagination = reactive({ page: 0, size: 10, total: 0 });
 
     const showStationModal = ref(false);
     const editingStation = ref(null);
@@ -1003,19 +2187,53 @@ createApp({
     const showRuleModal = ref(false);
     const ruleForm = reactive({ periodName: '峰', startHour: 8, endHour: 12, pricePerKwh: 1.20 });
 
+    const showBalanceModal = ref(false);
+    const selectedUser = ref(null);
+    const userDetail = ref(null);
+    const showUserDetailModal = ref(false);
+    const balanceForm = reactive({ amount: 0, reason: '' });
+    const showRechargeHistoryModal = ref(false);
+    const rechargeHistory = ref([]);
+
+    const showPileControlModal = ref(false);
+    const selectedPile = ref(null);
+    const firmwareForm = reactive({ version: '', url: '' });
+    const pileParamsForm = reactive({ maxPower: 120, maxCurrent: 250, timeout: 120 });
+
+    const showResolveAlertModal = ref(false);
+    const selectedAlert = ref(null);
+    const resolveAlertForm = reactive({ resolveNote: '' });
+    const mockAlertForm = reactive({ pileId: '', alertType: 'OFFLINE', message: '' });
+    const showBatchResolveAlertModal = ref(false);
+    const batchResolveAlertForm = reactive({ resolveNote: '' });
+    const showFollowUpAlertModal = ref(false);
+    const followUpAlertForm = reactive({ followUpNote: '' });
+    const showBatchFollowUpAlertModal = ref(false);
+    const batchFollowUpAlertForm = reactive({ followUpNote: '' });
+    const showAssignAlertModal = ref(false);
+    const assignAlertForm = reactive({ assignedTo: '', assignNote: '' });
+    const showBatchAssignAlertModal = ref(false);
+    const batchAssignAlertForm = reactive({ assignedTo: '', assignNote: '' });
+
     const showAdminModal = ref(false);
     const adminForm = reactive({ username: '', displayName: '', roleCode: 'OPS', password: '' });
 
     const showResetPasswordModal = ref(false);
     const selectedAdmin = ref(null);
     const resetPasswordForm = reactive({ newPassword: '' });
+    const showConfirmModal = ref(false);
+    const confirmState = reactive({ title: '', message: '', confirmText: '确认', tone: 'danger' });
 
     const navItems = [
       { key: 'dashboard', label: '运营看板', icon: '▣', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
       { key: 'stations', label: '站点管理', icon: '⌂', roles: ['SUPER_ADMIN', 'OPS'] },
       { key: 'piles', label: '充电桩管理', icon: '▥', roles: ['SUPER_ADMIN', 'OPS'] },
+      { key: 'users', label: '用户管理', icon: '◉', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
       { key: 'pricing', label: '计费规则', icon: '¥', roles: ['SUPER_ADMIN', 'OPS'] },
       { key: 'alerts', label: '告警中心', icon: '!', roles: ['SUPER_ADMIN', 'OPS', 'CSR'] },
+      { key: 'notifications', label: '消息中心', icon: '✉', roles: ['SUPER_ADMIN', 'OPS', 'CSR'] },
+      { key: 'showcase', label: '答辩亮点', icon: '*', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
+      { key: 'report', label: '打印汇总', icon: '⎙', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
       { key: 'admins', label: '管理员账号', icon: '@', roles: ['SUPER_ADMIN'] },
       { key: 'audit', label: '审计日志', icon: '#', roles: ['SUPER_ADMIN'] }
     ];
@@ -1025,8 +2243,12 @@ createApp({
       dashboard: ['运营看板', '充电业务整体运行状态'],
       stations: ['站点管理', '维护站点资料与服务费'],
       piles: ['充电桩管理', '查看与控制桩状态'],
+      users: ['用户管理', '查看用户状态并执行运营操作'],
       pricing: ['计费规则', '按站点维护峰平谷计费'],
       alerts: ['告警中心', '处理实时设备告警'],
+      notifications: ['消息中心', '查看管理员通知记录与待办提醒'],
+      showcase: ['答辩亮点', '集中展示项目亮点、演示顺序和讲解话术'],
+      report: ['打印汇总', '集中展示运营、财务和告警摘要'],
       admins: ['管理员账号', '创建、停用与重置管理员密码'],
       audit: ['审计日志', '查看关键后台操作留痕']
     };
@@ -1037,8 +2259,129 @@ createApp({
     const currentPageTitle = computed(() => pageMeta[page.value]?.[0] || '后台');
     const currentPageSubtitle = computed(() => pageMeta[page.value]?.[1] || '');
     const canManageAdmins = computed(() => auth.profile?.roleCode === 'SUPER_ADMIN');
+    const canBanUsers = computed(() => ['SUPER_ADMIN', 'OPS', 'CSR'].includes(auth.profile?.roleCode));
+    const canAdjustBalance = computed(() => ['SUPER_ADMIN', 'FINANCE'].includes(auth.profile?.roleCode));
+    const canViewRechargeHistory = computed(() => ['SUPER_ADMIN', 'FINANCE', 'CSR'].includes(auth.profile?.roleCode));
+    const canViewFinanceSummary = computed(() => ['SUPER_ADMIN', 'FINANCE'].includes(auth.profile?.roleCode));
+    const canViewHourlyUsage = computed(() => ['SUPER_ADMIN', 'FINANCE', 'OPS'].includes(auth.profile?.roleCode));
+    const canViewAlerts = computed(() => ['SUPER_ADMIN', 'OPS', 'CSR'].includes(auth.profile?.roleCode));
+    const canViewNotifications = computed(() => ['SUPER_ADMIN', 'OPS', 'CSR'].includes(auth.profile?.roleCode));
+    const canRemoteControl = computed(() => ['SUPER_ADMIN', 'OPS'].includes(auth.profile?.roleCode));
+    const canManageAlertPolicy = computed(() => ['SUPER_ADMIN', 'OPS'].includes(auth.profile?.roleCode));
+    const displayStationRevenue = computed(() => (stationRevenue.value || []).slice(0, 5));
+    const alertTypeStats = computed(() => Array.isArray(alertSummary.typeDistribution) ? alertSummary.typeDistribution : []);
+    const alertTopPiles = computed(() => Array.isArray(alertSummary.topPiles) ? alertSummary.topPiles : []);
+    const showcaseHighlights = computed(() => [
+      {
+        title: '告警闭环',
+        summary: '支持发现异常、责任人指派、重复合并、催办、自动升级、通知和值班处置。',
+        value: canViewAlerts.value ? `${alertSummary.unresolved || 0} 条待处理` : '已落地'
+      },
+      {
+        title: '远程运维',
+        summary: '可从告警直达远程控制台，执行重启、启停和参数下发。',
+        value: `${dash.totalPiles || 0} 台设备`
+      },
+      {
+        title: '运营分析',
+        summary: '提供日报、营收排行、分时使用和打印汇总页。',
+        value: canViewFinanceSummary.value ? `¥${dash.todayRevenue}` : '按角色展示'
+      },
+      {
+        title: '演示能力',
+        summary: '支持后台一键生成演示告警，现场无需等待真实设备异常。',
+        value: '4 类模板'
+      }
+    ]);
+    const showcaseDemoSteps = computed(() => [
+      {
+        step: 1,
+        title: '打开告警演示台',
+        desc: '选择一个充电桩，生成离线或故障告警，快速制造演示场景。',
+        focus: '发现异常'
+      },
+      {
+        step: 2,
+        title: '查看告警中心变化',
+        desc: '展示高风险、重复触发、超时未处理和处置建议等信息。',
+        focus: '风险识别'
+      },
+      {
+        step: 3,
+        title: '演示催办或自动升级',
+        desc: '说明系统支持值班催办、管理员通知以及超时自动升级。',
+        focus: '闭环推进'
+      },
+      {
+        step: 4,
+        title: '从告警直接远程处置',
+        desc: '点击远程处置，进入对应充电桩控制台执行重启或启停。',
+        focus: '运维联动'
+      },
+      {
+        step: 5,
+        title: '切到打印汇总页收口',
+        desc: '用运营汇总页统一展示设备、告警和营收数据，结束答辩演示。',
+        focus: '结果总结'
+      }
+    ]);
+    const reportAlerts = computed(() =>
+      (reportAlertItems.value || [])
+        .filter(item => !item.resolved)
+        .slice(0, 6)
+    );
+    const allPilesSelected = computed(() =>
+      piles.value.length > 0 && piles.value.every(item => selectedPileIds.value.includes(item.pileId))
+    );
+    const selectableAlertIds = computed(() => (alerts.value || []).filter(item => !item.resolved).map(item => item.id));
+    const allSelectableAlertsSelected = computed(() =>
+      selectableAlertIds.value.length > 0 && selectableAlertIds.value.every(id => selectedAlertIds.value.includes(id))
+    );
+    const userTotalPages = computed(() => Math.max(1, Math.ceil((userPagination.total || 0) / userPagination.size)));
+    const adminTotalPages = computed(() => Math.max(1, Math.ceil((adminPagination.total || 0) / adminPagination.size)));
+    const auditTotalPages = computed(() => Math.max(1, Math.ceil((auditPagination.total || 0) / auditPagination.size)));
+    const notificationTotalPages = computed(() => Math.max(1, Math.ceil((notificationPagination.total || 0) / notificationPagination.size)));
 
     let pileChart = null;
+    let revenueChart = null;
+    let hourlyChart = null;
+    let alertTypeChart = null;
+    let alertTrendChart = null;
+    let noticeTimer = null;
+    let pendingConfirmAction = null;
+
+    function showNotice(message, type = 'success') {
+      if (!message) return;
+      notice.show = true;
+      notice.type = type;
+      notice.message = message;
+      if (noticeTimer) clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => {
+        notice.show = false;
+      }, 2400);
+    }
+
+    function openConfirmModal({ title, message, confirmText = '确认', tone = 'danger', onConfirm }) {
+      confirmState.title = title || '请确认操作';
+      confirmState.message = message || '确认继续执行该操作吗？';
+      confirmState.confirmText = confirmText;
+      confirmState.tone = tone;
+      pendingConfirmAction = onConfirm || null;
+      showConfirmModal.value = true;
+    }
+
+    function closeConfirmModal() {
+      showConfirmModal.value = false;
+      pendingConfirmAction = null;
+    }
+
+    async function submitConfirmModal() {
+      const action = pendingConfirmAction;
+      closeConfirmModal();
+      if (typeof action === 'function') {
+        await action();
+      }
+    }
 
     function persistAuth() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: auth.token, profile: auth.profile }));
@@ -1092,30 +2435,61 @@ createApp({
 
     async function guarded(url, method = 'GET', data = null) {
       const res = await request(url, method, data, auth.token);
-      if (res.code === 500 && res.message === '未授权') {
+      if (res.code === 401 || res.errorCode === 'ADMIN_AUTH_REQUIRED') {
         logout();
+        showNotice(res.message || '登录状态已失效，请重新登录', 'error');
       }
       return res;
     }
 
     async function loadDashboard() {
-      const today = new Date();
-      const date = formatDate(today);
-      const month = date.slice(0, 7);
-      const startDate = formatDate(new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000));
-      const [dashRes, monthlyRes, hourlyRes, stationRes] = await Promise.all([
-        guarded('/api/admin/dashboard'),
-        guarded(`/api/admin/finance/monthly?month=${month}`),
-        guarded(`/api/admin/finance/hourly-usage?date=${date}`),
-        guarded(`/api/admin/finance/station-revenue?startDate=${startDate}&endDate=${date}`)
-      ]);
+      const date = formatDate(new Date());
+      const month = financeFilters.trendMonth;
+      const startDate = financeFilters.rangeStartDate;
+      const endDate = financeFilters.rangeEndDate;
+      const dailyDate = financeFilters.dailyDate;
+      const usageDate = financeFilters.usageDate;
+      const dashRes = await guarded('/api/admin/dashboard');
       if (dashRes.code === 200 && dashRes.data) {
         Object.assign(dash, dashRes.data);
         dash.todayRevenue = Number(dashRes.data.todayRevenue || 0).toFixed(2);
       }
-      monthlyReport.value = monthlyRes.code === 200 && monthlyRes.data ? monthlyRes.data : { dailyTrends: [] };
-      hourlyUsage.value = hourlyRes.code === 200 && hourlyRes.data ? hourlyRes.data : [];
-      stationRevenue.value = stationRes.code === 200 && stationRes.data ? stationRes.data.slice(0, 5) : [];
+
+      dailyFinance.value = null;
+      monthlyReport.value = { dailyTrends: [] };
+      stationRevenue.value = [];
+      hourlyUsage.value = [];
+      operationsSnapshot.value = null;
+
+      if (canViewFinanceSummary.value) {
+        const snapshotRes = await guarded(
+          `/api/admin/finance/snapshot?dailyDate=${dailyDate}&month=${month}&startDate=${startDate}&endDate=${endDate}&usageDate=${usageDate}`
+        );
+        if (snapshotRes.code === 200 && snapshotRes.data) {
+          operationsSnapshot.value = snapshotRes.data;
+          dailyFinance.value = snapshotRes.data.dailyReport || null;
+          monthlyReport.value = snapshotRes.data.monthlyReport || { dailyTrends: [] };
+          stationRevenue.value = snapshotRes.data.stationRevenue || snapshotRes.data.topStations || [];
+          hourlyUsage.value = snapshotRes.data.hourlyUsage || [];
+        } else {
+          const [dailyRes, monthlyRes, stationRes] = await Promise.all([
+            guarded(`/api/admin/finance/daily?date=${dailyDate}`),
+            guarded(`/api/admin/finance/monthly?month=${month}`),
+            guarded(`/api/admin/finance/station-revenue?startDate=${startDate}&endDate=${endDate}`)
+          ]);
+          dailyFinance.value = dailyRes.code === 200 && dailyRes.data ? dailyRes.data : null;
+          monthlyReport.value = monthlyRes.code === 200 && monthlyRes.data ? monthlyRes.data : { dailyTrends: [] };
+          stationRevenue.value = stationRes.code === 200 && stationRes.data ? stationRes.data : [];
+          if (canViewHourlyUsage.value) {
+            const hourlyRes = await guarded(`/api/admin/finance/hourly-usage?date=${usageDate}`);
+            hourlyUsage.value = hourlyRes.code === 200 && hourlyRes.data ? hourlyRes.data : [];
+          }
+        }
+      } else if (canViewHourlyUsage.value) {
+        const hourlyRes = await guarded(`/api/admin/finance/hourly-usage?date=${usageDate}`);
+        hourlyUsage.value = hourlyRes.code === 200 && hourlyRes.data ? hourlyRes.data : [];
+      }
+
       await nextTick();
       renderChart();
       renderFinanceCharts();
@@ -1150,7 +2524,7 @@ createApp({
             labels: trends.map(item => item.date.slice(5)),
             datasets: [
               {
-                label: '??',
+                label: '营收',
                 data: trends.map(item => Number(item.revenue || 0)),
                 borderColor: '#0f766e',
                 backgroundColor: 'rgba(15, 118, 110, .12)',
@@ -1158,7 +2532,7 @@ createApp({
                 fill: true
               },
               {
-                label: '???',
+                label: '订单量',
                 data: trends.map(item => Number(item.orders || 0)),
                 borderColor: '#2563eb',
                 backgroundColor: 'rgba(37, 99, 235, .1)',
@@ -1186,12 +2560,12 @@ createApp({
             labels: usage.map(item => `${String(item.hour).padStart(2, '0')}:00`),
             datasets: [
               {
-                label: '???(kWh)',
+                label: '充电量(kWh)',
                 data: usage.map(item => Number(item.totalEnergy || 0)),
                 backgroundColor: '#14b8a6'
               },
               {
-                label: '???(%)',
+                label: '利用率(%)',
                 data: usage.map(item => Number(item.utilizationRate || 0)),
                 type: 'line',
                 borderColor: '#f59e0b',
@@ -1209,6 +2583,69 @@ createApp({
       }
     }
 
+    function renderAlertCharts() {
+      const typeCanvas = document.getElementById('alertTypeChart');
+      if (!typeCanvas) {
+        if (alertTypeChart) {
+          alertTypeChart.destroy();
+          alertTypeChart = null;
+        }
+      } else {
+        if (alertTypeChart) alertTypeChart.destroy();
+        alertTypeChart = new Chart(typeCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: alertTypeStats.value.map(item => alertTypeText(item.type)),
+            datasets: [{
+              data: alertTypeStats.value.map(item => Number(item.count || 0)),
+              backgroundColor: ['#64748b', '#dc2626', '#ea580c', '#f59e0b', '#2563eb', '#0f766e', '#7c3aed'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+
+      const trendCanvas = document.getElementById('alertTrendChart');
+      if (!trendCanvas) {
+        if (alertTrendChart) {
+          alertTrendChart.destroy();
+          alertTrendChart = null;
+        }
+      } else {
+        if (alertTrendChart) alertTrendChart.destroy();
+        const trend = Array.isArray(alertSummary.recentTrend) ? alertSummary.recentTrend : [];
+        alertTrendChart = new Chart(trendCanvas, {
+          type: 'line',
+          data: {
+            labels: trend.map(item => String(item.date || '').slice(5)),
+            datasets: [
+              {
+                label: '新增告警',
+                data: trend.map(item => Number(item.total || 0)),
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, .1)',
+                tension: .35,
+                fill: true
+              },
+              {
+                label: '高风险告警',
+                data: trend.map(item => Number(item.critical || 0)),
+                borderColor: '#dc2626',
+                backgroundColor: 'rgba(220, 38, 38, .08)',
+                tension: .35
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom' } }
+          }
+        });
+      }
+    }
+
     function formatDate(date) {
       const y = date.getFullYear();
       const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -1216,8 +2653,220 @@ createApp({
       return `${y}-${m}-${d}`;
     }
 
+    function formatDateTime(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const h = String(date.getHours()).padStart(2, '0');
+      const min = String(date.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d} ${h}:${min}`;
+    }
+
     function formatMoney(value) {
       return Number(value || 0).toFixed(2);
+    }
+
+    function formatDateTimeValue(value) {
+      const timestamp = getDateValue(value);
+      return timestamp ? formatDateTime(new Date(timestamp)) : '--';
+    }
+
+    function escapeCsvCell(value) {
+      const raw = value == null ? '' : String(value);
+      if (/[",\n]/.test(raw)) {
+        return `"${raw.replace(/"/g, '""')}"`;
+      }
+      return raw;
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const content = [
+        headers.map(escapeCsvCell).join(','),
+        ...rows.map(row => row.map(escapeCsvCell).join(','))
+      ].join('\n');
+      const blob = new Blob([`\ufeff${content}`], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    function downloadText(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    async function applyFinanceFilters() {
+      if (canViewFinanceSummary.value && financeFilters.rangeStartDate > financeFilters.rangeEndDate) {
+        showNotice('站点营收开始日期不能晚于结束日期', 'error');
+        return;
+      }
+      await loadDashboard();
+      showNotice('财务筛选条件已更新', 'info');
+    }
+
+    function exportTrendCsv() {
+      const rows = (monthlyReport.value.dailyTrends || []).map(item => [
+        item.date,
+        Number(item.orders || 0),
+        formatMoney(item.revenue)
+      ]);
+      if (rows.length === 0) {
+        showNotice('当前没有可导出的营收趋势数据', 'error');
+        return;
+      }
+      downloadCsv(`finance-trend-${financeFilters.trendMonth}.csv`, ['日期', '订单量', '营收(元)'], rows);
+      showNotice('营收趋势 CSV 已导出');
+    }
+
+    function exportStationRevenueCsv() {
+      const rows = (stationRevenue.value || []).map(item => [
+        item.stationId,
+        item.stationName,
+        Number(item.totalOrders || 0),
+        formatMoney(item.totalRevenue),
+        formatMoney(item.avgOrderFee),
+        Number(item.totalEnergy || 0).toFixed(2)
+      ]);
+      if (rows.length === 0) {
+        showNotice('当前没有可导出的站点营收数据', 'error');
+        return;
+      }
+      downloadCsv(`station-revenue-${financeFilters.rangeStartDate}-to-${financeFilters.rangeEndDate}.csv`, ['站点编号', '站点名称', '订单数', '总营收(元)', '平均客单价(元)', '总电量(kWh)'], rows);
+      showNotice('站点营收 CSV 已导出');
+    }
+
+    function exportHourlyUsageCsv() {
+      const rows = (hourlyUsage.value || []).map(item => [
+        `${String(item.hour).padStart(2, '0')}:00`,
+        Number(item.orders || 0),
+        Number(item.totalEnergy || 0).toFixed(2),
+        formatMoney(item.revenue),
+        Number(item.utilizationRate || 0).toFixed(2)
+      ]);
+      if (rows.length === 0) {
+        showNotice('当前没有可导出的分时使用数据', 'error');
+        return;
+      }
+      downloadCsv(`hourly-usage-${financeFilters.usageDate}.csv`, ['小时', '订单数', '充电量(kWh)', '营收(元)', '利用率(%)'], rows);
+      showNotice('分时使用 CSV 已导出');
+    }
+
+    function exportAlertsCsv() {
+      const rows = (alerts.value || []).map(item => [
+        item.id,
+        item.pileId,
+        alertTypeText(item.alertType),
+        alertSeverityText(item.alertType),
+        item.resolved ? '已处理' : '待处理',
+        alertStageText(item),
+        alertAssigneeText(item.assignedTo),
+        formatDateTimeValue(item.assignedTime),
+        item.assignNote || '',
+        alertHandlingPath(item),
+        item.resolved ? '已关闭' : alertHandlingTip(item),
+        item.message || '',
+        item.createTime || '',
+        Number(item.occurrenceCount || 1),
+        formatDateTimeValue(item.lastOccurrenceTime),
+        Number(item.followUpCount || 0),
+        item.lastFollowUpBy || '',
+        formatDateTimeValue(item.lastFollowUpTime),
+        item.lastFollowUpNote || '',
+        item.resolvedBy || '',
+        item.resolveTime || '',
+        item.resolveNote || '',
+        alertDurationText(item)
+      ]);
+      if (rows.length === 0) {
+        showNotice('当前没有可导出的告警数据', 'error');
+        return;
+      }
+      const statusLabel = alertResolvedFilter.value === 'all'
+        ? 'all'
+        : (alertResolvedFilter.value === 'true' ? 'resolved' : 'unresolved');
+      const stageLabel = alertStageFilter.value || 'all-stage';
+      downloadCsv(
+        `alerts-${statusLabel}-${alertTypeFilter.value || 'all'}-${stageLabel}-${alertPileFilter.value || 'all'}.csv`,
+        ['告警ID', '充电桩编号', '告警类型', '风险等级', '处理状态', '当前阶段', '责任人', '指派时间', '指派说明', '处置轨迹', '处置建议', '告警内容', '创建时间', '累计触发次数', '最近触发时间', '催办次数', '最近催办人', '最近催办时间', '催办说明', '处理人', '处理时间', '处理说明', '持续时长'],
+        rows
+      );
+      showNotice('当前告警 CSV 已导出');
+    }
+
+    function exportOperationsSnapshot() {
+      if (!operationsSnapshot.value) {
+        showNotice('当前没有可导出的固定日报摘要', 'error');
+        return;
+      }
+      const snapshot = operationsSnapshot.value;
+      const daily = snapshot.dailyReport || {};
+      const topStation = Array.isArray(snapshot.topStations) && snapshot.topStations.length > 0
+        ? snapshot.topStations[0]
+        : null;
+      const lines = [
+        '# 电动汽车充电服务平台运营快照',
+        '',
+        `生成时间：${snapshot.generatedAt || reportSnapshotAt.value || '--'}`,
+        `日报日期：${snapshot.dailyDate || financeFilters.dailyDate}`,
+        `月趋势口径：${snapshot.trendMonth || financeFilters.trendMonth}`,
+        `站点营收区间：${snapshot.rangeStartDate || financeFilters.rangeStartDate} 至 ${snapshot.rangeEndDate || financeFilters.rangeEndDate}`,
+        `分时统计日期：${snapshot.usageDate || financeFilters.usageDate}`,
+        '',
+        '## 核心摘要',
+        snapshot.highlightSummary || '暂无摘要',
+        '',
+        '## 当日经营数据',
+        `- 完成订单 / 总订单：${daily.completedOrders || 0} / ${daily.totalOrders || 0}`,
+        `- 总营收：¥${formatMoney(daily.totalRevenue)}`,
+        `- 总电量：${Number(daily.totalEnergy || 0).toFixed(2)} kWh`,
+        `- 平均客单价：¥${formatMoney(daily.avgOrderFee)}`,
+        '',
+        '## 重点站点',
+        topStation
+          ? `- 营收最佳站点：${topStation.stationName}（${topStation.stationId}），营收 ¥${formatMoney(topStation.totalRevenue)}，订单 ${topStation.totalOrders || 0} 单`
+          : '- 当前区间暂无站点营收数据',
+        '',
+        '## 分时运营观察',
+        `- 峰值时段：${snapshot.peakHour == null ? '--' : `${String(snapshot.peakHour).padStart(2, '0')}:00`}`,
+        `- 峰值时段营收：¥${formatMoney(snapshot.peakHourRevenue)}`,
+        `- 峰值时段电量：${Number(snapshot.peakHourEnergy || 0).toFixed(2)} kWh`,
+        `- 峰值时段利用率：${Number(snapshot.peakHourUtilizationRate || 0).toFixed(2)}%`,
+        `- 单度电收入：¥${formatMoney(snapshot.avgRevenuePerKwh)}`,
+        '',
+        '## 说明',
+        '该快照由管理端固定日报接口自动汇总生成，可直接用于课程汇报、答辩讲稿或阶段性运营复盘。'
+      ];
+      downloadText(`operations-snapshot-${snapshot.dailyDate || financeFilters.dailyDate}.md`, lines.join('\n'));
+      showNotice('固定日报摘要已导出');
+    }
+
+    async function loadReportPage() {
+      await Promise.all([
+        loadDashboard(),
+        canViewAlerts.value ? loadReportAlerts() : Promise.resolve()
+      ]);
+      if (!canViewAlerts.value) {
+        reportAlertItems.value = [];
+      }
+      reportSnapshotAt.value = formatDateTime(new Date());
+    }
+
+    async function loadShowcasePage() {
+      await loadReportPage();
+    }
+
+    function printReport() {
+      window.print();
     }
 
     async function loadStations() {
@@ -1238,21 +2887,153 @@ createApp({
       if (res.code === 200) {
         showStationModal.value = false;
         loadStations();
+        showNotice('站点信息已保存');
       } else {
-        alert(res.message);
+        showNotice(res.message, 'error');
       }
     }
 
     async function deleteStation(id) {
-      if (!confirm(`确认删除站点 ${id} 吗？`)) return;
-      const res = await guarded(`/api/station/${id}`, 'DELETE');
-      if (res.code === 200) loadStations();
+      openConfirmModal({
+        title: '删除站点',
+        message: `确认删除站点 ${id} 吗？删除后将影响该站点的后台管理数据展示。`,
+        confirmText: '确认删除',
+        tone: 'danger',
+        onConfirm: async () => {
+          const res = await guarded(`/api/station/${id}`, 'DELETE');
+          if (res.code === 200) {
+            loadStations();
+            showNotice('站点已删除');
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
     }
 
     async function loadPiles() {
       const query = pileFilter.value ? `?status=${pileFilter.value}` : '';
       const res = await guarded(`/api/charge/piles${query}`);
-      if (res.code === 200) piles.value = res.data || [];
+      if (res.code === 200) {
+        piles.value = res.data || [];
+        selectedPileIds.value = selectedPileIds.value.filter(id => piles.value.some(item => item.pileId === id));
+      }
+    }
+
+    function toggleSelectAllPiles() {
+      if (allPilesSelected.value) {
+        selectedPileIds.value = [];
+        return;
+      }
+      selectedPileIds.value = piles.value.map(item => item.pileId);
+    }
+
+    async function loadUsers() {
+      const params = new URLSearchParams({
+        page: String(userPagination.page),
+        size: String(userPagination.size)
+      });
+      if (userStatusFilter.value) params.set('status', userStatusFilter.value);
+      const query = `?${params.toString()}`;
+      const res = await guarded(`/api/admin/user/list${query}`);
+      if (res.code === 200 && res.data) {
+        users.value = res.data.users || [];
+        userPagination.total = Number(res.data.total || 0);
+        userPagination.page = Number(res.data.page || 0);
+        userPagination.size = Number(res.data.size || userPagination.size);
+      }
+    }
+
+    async function changeUserPage(nextPage) {
+      if (nextPage < 0 || nextPage >= userTotalPages.value) return;
+      userPagination.page = nextPage;
+      await loadUsers();
+    }
+
+    async function applyUserFilter() {
+      userPagination.page = 0;
+      await loadUsers();
+    }
+
+    async function openUserDetailModal(user) {
+      const res = await guarded(`/api/admin/user/${user.id}`);
+      if (res.code === 200 && res.data) {
+        userDetail.value = res.data;
+        showUserDetailModal.value = true;
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function closeUserDetailModal() {
+      showUserDetailModal.value = false;
+      userDetail.value = null;
+    }
+
+    async function toggleUserStatus(user) {
+      const banned = user.status === 0;
+      openConfirmModal({
+        title: banned ? '封禁用户' : '解封用户',
+        message: banned
+          ? `确认封禁用户 #${user.id} 吗？封禁后该用户将无法正常使用平台。`
+          : `确认恢复用户 #${user.id} 吗？恢复后该用户可重新正常使用平台。`,
+        confirmText: banned ? '确认封禁' : '确认解封',
+        tone: 'danger',
+        onConfirm: async () => {
+          const res = await guarded(`/api/admin/user/${user.id}/ban`, 'POST', { banned });
+          if (res.code === 200) {
+            await loadUsers();
+            showNotice(res.message || (banned ? '用户已封禁' : '用户已解封'));
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
+    }
+
+    function openBalanceModal(user) {
+      selectedUser.value = user;
+      balanceForm.amount = 0;
+      balanceForm.reason = '';
+      showBalanceModal.value = true;
+    }
+
+    function closeBalanceModal() {
+      showBalanceModal.value = false;
+      selectedUser.value = null;
+      balanceForm.amount = 0;
+      balanceForm.reason = '';
+    }
+
+    async function submitBalanceAdjust() {
+      if (!selectedUser.value) return;
+      const res = await guarded(`/api/admin/user/${selectedUser.value.id}/adjust-balance`, 'POST', {
+        amount: balanceForm.amount,
+        reason: balanceForm.reason
+      });
+      if (res.code === 200) {
+        closeBalanceModal();
+        await loadUsers();
+        showNotice(res.message || '余额已调整');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function openRechargeHistoryModal(user) {
+      selectedUser.value = user;
+      const res = await guarded(`/api/admin/user/${user.id}/recharge-history`);
+      if (res.code === 200) {
+        rechargeHistory.value = res.data || [];
+        showRechargeHistoryModal.value = true;
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function closeRechargeHistoryModal() {
+      showRechargeHistoryModal.value = false;
+      rechargeHistory.value = [];
     }
 
     function openPileModal(pile) {
@@ -1266,15 +3047,151 @@ createApp({
       if (res.code === 200) {
         showPileModal.value = false;
         loadPiles();
+        showNotice('充电桩已保存');
       } else {
-        alert(res.message);
+        showNotice(res.message, 'error');
       }
     }
 
     async function togglePileStatus(pile) {
       const nextStatus = pile.status === 0 ? 3 : 0;
-      const res = await guarded(`/api/station/pile/${pile.pileId}/status`, 'PUT', { status: nextStatus });
-      if (res.code === 200) loadPiles();
+      openConfirmModal({
+        title: nextStatus === 0 ? '启用充电桩' : '停用充电桩',
+        message: nextStatus === 0
+          ? `确认将充电桩 ${pile.pileId} 恢复为空闲可用状态吗？`
+          : `确认将充电桩 ${pile.pileId} 调整为停用/离线状态吗？`,
+        confirmText: nextStatus === 0 ? '确认启用' : '确认停用',
+        tone: nextStatus === 0 ? 'primary' : 'danger',
+        onConfirm: async () => {
+          const res = await guarded(`/api/station/pile/${pile.pileId}/status`, 'PUT', { status: nextStatus });
+          if (res.code === 200) {
+            await loadPiles();
+            showNotice(nextStatus === 0 ? '充电桩已启用' : '充电桩已停用');
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
+    }
+
+    async function batchUpdatePileStatus(targetStatus) {
+      if (selectedPileIds.value.length === 0) {
+        showNotice('请先选择要操作的充电桩', 'error');
+        return;
+      }
+      const enable = targetStatus === 0;
+      openConfirmModal({
+        title: enable ? '批量启用充电桩' : '批量停用充电桩',
+        message: enable
+          ? `确认批量启用已选择的 ${selectedPileIds.value.length} 个充电桩吗？`
+          : `确认批量停用已选择的 ${selectedPileIds.value.length} 个充电桩吗？`,
+        confirmText: enable ? '确认批量启用' : '确认批量停用',
+        tone: enable ? 'primary' : 'danger',
+        onConfirm: async () => {
+          const res = await guarded('/api/station/piles/status', 'PUT', {
+            pileIds: selectedPileIds.value,
+            status: targetStatus
+          });
+          if (res.code === 200) {
+            const updatedCount = Number(res.data?.updatedCount || selectedPileIds.value.length);
+            const missingCount = Number(res.data?.missingCount || 0);
+            selectedPileIds.value = [];
+            await loadPiles();
+            let message = `${updatedCount} 个充电桩已${enable ? '启用' : '停用'}`;
+            if (missingCount > 0) message += `，另有 ${missingCount} 个未找到`;
+            showNotice(message);
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
+    }
+
+    function openPileControlModal(pile) {
+      selectedPile.value = pile;
+      firmwareForm.version = '';
+      firmwareForm.url = '';
+      pileParamsForm.maxPower = Number(pile.powerRating || 120);
+      pileParamsForm.maxCurrent = 250;
+      pileParamsForm.timeout = 120;
+      showPileControlModal.value = true;
+    }
+
+    async function openAlertPileControl(alert) {
+      if (!canRemoteControl.value) {
+        showNotice('当前角色没有远程控制权限', 'error');
+        return;
+      }
+      if (!alert?.pileId) {
+        showNotice('当前告警缺少充电桩编号', 'error');
+        return;
+      }
+
+      let pile = [...(alertWorkbenchPiles.value || []), ...(piles.value || [])]
+        .find(item => item.pileId === alert.pileId);
+
+      if (!pile) {
+        const res = await guarded('/api/charge/piles');
+        if (res.code === 200) {
+          const pileList = Array.isArray(res.data) ? res.data : [];
+          alertWorkbenchPiles.value = pileList;
+          pile = pileList.find(item => item.pileId === alert.pileId);
+        }
+      }
+
+      if (!pile) {
+        showNotice(`未找到充电桩 ${alert.pileId} 的设备信息`, 'error');
+        return;
+      }
+
+      openPileControlModal(pile);
+      showNotice(`已打开 ${alert.pileId} 的远程控制台`, 'info');
+    }
+
+    function closePileControlModal() {
+      showPileControlModal.value = false;
+      selectedPile.value = null;
+    }
+
+    async function rebootPile() {
+      if (!selectedPile.value) return;
+      const res = await guarded(`/api/admin/pile-control/${selectedPile.value.pileId}/reboot`, 'POST');
+      if (res.code === 200) showNotice(res.message || '重启指令已下发', 'info');
+      else showNotice(res.message, 'error');
+    }
+
+    async function toggleRemoteEnable() {
+      if (!selectedPile.value) return;
+      const enable = selectedPile.value.status !== 0;
+      const res = await guarded(`/api/admin/pile-control/${selectedPile.value.pileId}/enable`, 'POST', { enable });
+      if (res.code === 200) {
+        await loadPiles();
+        selectedPile.value.status = enable ? 0 : 3;
+        showNotice(res.message || (enable ? '充电桩已启用' : '充电桩已停用'));
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function submitFirmwareUpdate() {
+      if (!selectedPile.value) return;
+      const res = await guarded(`/api/admin/pile-control/${selectedPile.value.pileId}/firmware-update`, 'POST', {
+        version: firmwareForm.version,
+        url: firmwareForm.url
+      });
+      if (res.code === 200) showNotice(res.message || '固件升级指令已下发', 'info');
+      else showNotice(res.message, 'error');
+    }
+
+    async function submitPileParams() {
+      if (!selectedPile.value) return;
+      const res = await guarded(`/api/admin/pile-control/${selectedPile.value.pileId}/set-params`, 'POST', {
+        maxPower: pileParamsForm.maxPower,
+        maxCurrent: pileParamsForm.maxCurrent,
+        timeout: pileParamsForm.timeout
+      });
+      if (res.code === 200) showNotice(res.message || '参数设置指令已下发', 'info');
+      else showNotice(res.message, 'error');
     }
 
     async function loadPricingStations() {
@@ -1301,29 +3218,572 @@ createApp({
       if (res.code === 200) {
         showRuleModal.value = false;
         loadPricing();
+        showNotice('计费规则已新增');
       } else {
-        alert(res.message);
+        showNotice(res.message, 'error');
       }
     }
 
     async function deleteRule(id) {
-      const res = await guarded(`/api/admin/pricing/${id}`, 'DELETE');
-      if (res.code === 200) loadPricing();
+      openConfirmModal({
+        title: '删除计费规则',
+        message: `确认删除计费规则 #${id} 吗？删除后该时段价格配置将立即失效。`,
+        confirmText: '确认删除',
+        tone: 'danger',
+        onConfirm: async () => {
+          const res = await guarded(`/api/admin/pricing/${id}`, 'DELETE');
+          if (res.code === 200) {
+            loadPricing();
+            showNotice('计费规则已删除');
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
+    }
+
+    async function loadAlertSummary() {
+      const res = await guarded('/api/admin/alerts/summary');
+      if (res.code === 200 && res.data) {
+        Object.assign(alertSummary, res.data);
+      }
+    }
+
+    function applyAlertPolicy(policy) {
+      const normalized = {
+        autoEscalationEnabled: policy?.autoEscalationEnabled !== false,
+        overdueHours: Number(policy?.overdueHours || 2),
+        followUpEscalationThreshold: Number(policy?.followUpEscalationThreshold || 2),
+        updatedBy: policy?.updatedBy || '',
+        updatedTime: policy?.updatedTime || ''
+      };
+      Object.assign(alertPolicy, normalized);
+      Object.assign(alertPolicyForm, {
+        autoEscalationEnabled: normalized.autoEscalationEnabled,
+        overdueHours: normalized.overdueHours,
+        followUpEscalationThreshold: normalized.followUpEscalationThreshold
+      });
+    }
+
+    async function loadAlertPolicy() {
+      const res = await guarded('/api/admin/alerts/escalation-policy');
+      if (res.code === 200 && res.data) {
+        applyAlertPolicy(res.data);
+      }
+    }
+
+    async function loadNotificationSummary() {
+      const res = await guarded('/api/admin/notifications/summary');
+      if (res.code === 200 && res.data) {
+        Object.assign(notificationSummary, res.data);
+      }
+    }
+
+    async function loadNotifications() {
+      const params = new URLSearchParams({
+        page: String(notificationPagination.page || 0),
+        size: String(notificationPagination.size || 10)
+      });
+      if (notificationCategoryFilter.value) params.set('category', notificationCategoryFilter.value);
+      if (notificationReadFilter.value === 'unread') params.set('read', 'false');
+      if (notificationReadFilter.value === 'read') params.set('read', 'true');
+      const res = await guarded(`/api/admin/notifications?${params.toString()}`);
+      if (res.code === 200 && res.data) {
+        notifications.value = Array.isArray(res.data.notifications) ? res.data.notifications : [];
+        notificationPagination.total = Number(res.data.total || 0);
+        notificationPagination.page = Number(res.data.page || 0);
+        notificationPagination.size = Number(res.data.size || notificationPagination.size);
+      } else {
+        notifications.value = [];
+      }
+      await loadNotificationSummary();
+    }
+
+    async function loadAlertHandlers() {
+      const res = await guarded('/api/admin/alerts/handlers');
+      if (res.code === 200) {
+        alertHandlers.value = res.data || [];
+      } else {
+        alertHandlers.value = [];
+      }
+    }
+
+    async function loadReportAlerts() {
+      const [summaryRes, alertsRes] = await Promise.all([
+        guarded('/api/admin/alerts/summary'),
+        guarded('/api/admin/alerts?resolved=false')
+      ]);
+      if (summaryRes.code === 200 && summaryRes.data) {
+        Object.assign(alertSummary, summaryRes.data);
+      }
+      if (alertsRes.code === 200) {
+        reportAlertItems.value = (alertsRes.data || []).slice().sort((a, b) => {
+          const severityGap = alertSeverityScore(b.alertType) - alertSeverityScore(a.alertType);
+          if (severityGap !== 0) return severityGap;
+          return getDateValue(b.createTime) - getDateValue(a.createTime);
+        });
+      } else {
+        reportAlertItems.value = [];
+      }
     }
 
     async function loadAlerts() {
-      const res = await guarded('/api/admin/alerts');
-      if (res.code === 200) alerts.value = res.data || [];
+      const params = new URLSearchParams();
+      if (alertResolvedFilter.value !== 'all') params.set('resolved', alertResolvedFilter.value);
+      if (alertTypeFilter.value) params.set('alertType', alertTypeFilter.value);
+      if (alertStageFilter.value) params.set('stage', alertStageFilter.value);
+      if (alertAssigneeFilter.value === '__ME__' && auth.profile?.username) {
+        params.set('assignedTo', auth.profile.username);
+      } else if (alertAssigneeFilter.value === '__UNASSIGNED__') {
+        params.set('unassigned', 'true');
+      } else if (alertAssigneeFilter.value) {
+        params.set('assignedTo', alertAssigneeFilter.value);
+      }
+      if (alertPileFilter.value) params.set('pileId', alertPileFilter.value);
+      const query = params.toString() ? `?${params.toString()}` : '';
+      const res = await guarded(`/api/admin/alerts${query}`);
+      if (res.code === 200) {
+        alerts.value = (res.data || []).slice().sort((a, b) => {
+          const resolvedGap = Number(Boolean(a.resolved)) - Number(Boolean(b.resolved));
+          if (resolvedGap !== 0) return resolvedGap;
+          const severityGap = alertSeverityScore(b.alertType) - alertSeverityScore(a.alertType);
+          if (severityGap !== 0) return severityGap;
+          return getDateValue(b.createTime) - getDateValue(a.createTime);
+        });
+        selectedAlertIds.value = selectedAlertIds.value.filter(id =>
+          alerts.value.some(item => item.id === id && !item.resolved)
+        );
+      }
+      await loadAlertSummary();
+      await nextTick();
+      renderAlertCharts();
     }
 
-    async function resolveAlert(id) {
-      const res = await guarded(`/api/admin/alerts/${id}/resolve`, 'POST');
-      if (res.code === 200) loadAlerts();
+    function resetAlertPolicyForm() {
+      Object.assign(alertPolicyForm, {
+        autoEscalationEnabled: alertPolicy.autoEscalationEnabled,
+        overdueHours: alertPolicy.overdueHours,
+        followUpEscalationThreshold: alertPolicy.followUpEscalationThreshold
+      });
+    }
+
+    async function changeNotificationPage(nextPage) {
+      if (nextPage < 0 || nextPage >= notificationTotalPages.value) return;
+      notificationPagination.page = nextPage;
+      await loadNotifications();
+    }
+
+    async function applyNotificationFilter() {
+      notificationPagination.page = 0;
+      await loadNotifications();
+    }
+
+    async function markNotificationRead(item) {
+      if (!item?.id) return;
+      const res = await guarded(`/api/admin/notifications/${item.id}/read`, 'POST');
+      if (res.code === 200) {
+        await loadNotifications();
+        showNotice('通知已标记为已读');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function markAllNotificationsRead() {
+      const res = await guarded('/api/admin/notifications/read-all', 'POST');
+      if (res.code === 200) {
+        await loadNotifications();
+        showNotice(`已批量标记 ${Number(res.data?.updatedCount || 0)} 条通知为已读`);
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function openNotificationTarget(item) {
+      if (item?.category === 'ALERT_ASSIGNMENT') {
+        alertResolvedFilter.value = 'false';
+        alertStageFilter.value = 'ASSIGNED';
+        alertAssigneeFilter.value = '__ME__';
+      } else if (item?.category === 'ALERT_ESCALATION') {
+        alertResolvedFilter.value = 'false';
+        alertStageFilter.value = 'ESCALATED';
+        alertAssigneeFilter.value = '';
+      } else if (item?.category === 'ALERT_FOLLOW_UP') {
+        alertResolvedFilter.value = 'false';
+        alertStageFilter.value = 'FOLLOWED_UP';
+        alertAssigneeFilter.value = '';
+      }
+      switchPage('alerts');
+      showNotice('已跳转到告警中心，可继续跟进对应异常', 'info');
+    }
+
+    async function saveAlertPolicy() {
+      const overdueHours = Number(alertPolicyForm.overdueHours);
+      const followUpEscalationThreshold = Number(alertPolicyForm.followUpEscalationThreshold);
+      if (!Number.isInteger(overdueHours) || overdueHours < 1 || overdueHours > 72) {
+        showNotice('超时阈值必须是 1 到 72 之间的整数小时', 'error');
+        return;
+      }
+      if (!Number.isInteger(followUpEscalationThreshold) || followUpEscalationThreshold < 1 || followUpEscalationThreshold > 9) {
+        showNotice('升级阈值必须是 1 到 9 之间的整数次数', 'error');
+        return;
+      }
+      const res = await guarded('/api/admin/alerts/escalation-policy', 'PUT', {
+        autoEscalationEnabled: Boolean(alertPolicyForm.autoEscalationEnabled),
+        overdueHours,
+        followUpEscalationThreshold
+      });
+      if (res.code === 200 && res.data) {
+        applyAlertPolicy(res.data);
+        await loadAlerts();
+        showNotice('告警升级策略已保存');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function loadAlertWorkbenchPiles() {
+      const res = await guarded('/api/charge/piles');
+      if (res.code === 200) {
+        alertWorkbenchPiles.value = Array.isArray(res.data) ? res.data : [];
+        if (!mockAlertForm.pileId && alertWorkbenchPiles.value.length > 0) {
+          mockAlertForm.pileId = alertWorkbenchPiles.value[0].pileId;
+        }
+      }
+    }
+
+    function applyAlertDemoPreset(type) {
+      mockAlertForm.alertType = type;
+      if (type === 'OFFLINE') {
+        mockAlertForm.message = '演示告警：模拟充电桩心跳超时，系统判定设备离线。';
+        return;
+      }
+      if (type === 'FAULT') {
+        mockAlertForm.message = '演示告警：模拟设备内部故障，需要远程诊断或现场检修。';
+        return;
+      }
+      if (type === 'OVER_VOLTAGE') {
+        mockAlertForm.message = '演示告警：模拟输入电压异常偏高，建议检查配电环境。';
+        return;
+      }
+      if (type === 'CHARGE_INTERRUPTED') {
+        mockAlertForm.message = '演示告警：模拟充电过程中断，请检查用户连接和设备状态。';
+        return;
+      }
+    }
+
+    async function submitMockAlert() {
+      if (!mockAlertForm.pileId) {
+        showNotice('请先选择演示充电桩', 'error');
+        return;
+      }
+      const res = await guarded('/api/admin/alerts/mock', 'POST', mockAlertForm);
+      if (res.code === 200) {
+        await loadAlerts();
+        const mergedCount = Number(res.data?.occurrenceCount || 1);
+        let message = '演示告警已生成';
+        if (mergedCount > 1) {
+          message += `，并已合并到现有未处理告警（累计 ${mergedCount} 次）`;
+        }
+        showNotice(message, 'info');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function toggleSelectAllAlerts() {
+      if (allSelectableAlertsSelected.value) {
+        selectedAlertIds.value = [];
+        return;
+      }
+      selectedAlertIds.value = selectableAlertIds.value.slice();
+    }
+
+    function alertAssigneeText(username) {
+      if (!username) return '--';
+      const handler = (alertHandlers.value || []).find(item => item.username === username);
+      return handler ? `${handler.displayName}（${handler.username}）` : username;
+    }
+
+    function openResolveAlertModal(alertItem) {
+      selectedAlert.value = alertItem;
+      resolveAlertForm.resolveNote = '';
+      showResolveAlertModal.value = true;
+    }
+
+    function closeResolveAlertModal() {
+      selectedAlert.value = null;
+      resolveAlertForm.resolveNote = '';
+      showResolveAlertModal.value = false;
+    }
+
+    function openFollowUpAlertModal(alertItem) {
+      selectedAlert.value = alertItem;
+      followUpAlertForm.followUpNote = '';
+      showFollowUpAlertModal.value = true;
+    }
+
+    function closeFollowUpAlertModal() {
+      selectedAlert.value = null;
+      followUpAlertForm.followUpNote = '';
+      showFollowUpAlertModal.value = false;
+    }
+
+    function openAssignAlertModal(alertItem) {
+      selectedAlert.value = alertItem;
+      assignAlertForm.assignedTo = alertItem?.assignedTo || auth.profile?.username || '';
+      assignAlertForm.assignNote = alertItem?.assignNote || '';
+      showAssignAlertModal.value = true;
+    }
+
+    function closeAssignAlertModal() {
+      selectedAlert.value = null;
+      assignAlertForm.assignedTo = '';
+      assignAlertForm.assignNote = '';
+      showAssignAlertModal.value = false;
+    }
+
+    function openBatchResolveAlertModal() {
+      if (selectedAlertIds.value.length === 0) {
+        showNotice('请先选择要处理的告警', 'error');
+        return;
+      }
+      batchResolveAlertForm.resolveNote = '';
+      showBatchResolveAlertModal.value = true;
+    }
+
+    function closeBatchResolveAlertModal() {
+      batchResolveAlertForm.resolveNote = '';
+      showBatchResolveAlertModal.value = false;
+    }
+
+    function openBatchFollowUpAlertModal() {
+      if (selectedAlertIds.value.length === 0) {
+        showNotice('请先选择要催办的告警', 'error');
+        return;
+      }
+      batchFollowUpAlertForm.followUpNote = '';
+      showBatchFollowUpAlertModal.value = true;
+    }
+
+    function closeBatchFollowUpAlertModal() {
+      batchFollowUpAlertForm.followUpNote = '';
+      showBatchFollowUpAlertModal.value = false;
+    }
+
+    function openBatchAssignAlertModal() {
+      if (selectedAlertIds.value.length === 0) {
+        showNotice('请先选择要指派的告警', 'error');
+        return;
+      }
+      batchAssignAlertForm.assignedTo = auth.profile?.username || '';
+      batchAssignAlertForm.assignNote = '';
+      showBatchAssignAlertModal.value = true;
+    }
+
+    function closeBatchAssignAlertModal() {
+      batchAssignAlertForm.assignedTo = '';
+      batchAssignAlertForm.assignNote = '';
+      showBatchAssignAlertModal.value = false;
+    }
+
+    async function submitAlertResolution() {
+      if (!selectedAlert.value) return;
+      const res = await guarded(`/api/admin/alerts/${selectedAlert.value.id}/resolve`, 'POST', {
+        resolveNote: resolveAlertForm.resolveNote
+      });
+      if (res.code === 200) {
+        closeResolveAlertModal();
+        await loadAlerts();
+        showNotice('告警已处理');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function submitAlertFollowUp() {
+      if (!selectedAlert.value) return;
+      const res = await guarded(`/api/admin/alerts/${selectedAlert.value.id}/follow-up`, 'POST', {
+        followUpNote: followUpAlertForm.followUpNote
+      });
+      if (res.code === 200) {
+        const recipientCount = Number(res.data?.recipientCount || 0);
+        const escalated = Boolean(res.data?.escalated);
+        closeFollowUpAlertModal();
+        await loadAlerts();
+        let message = '告警已催办';
+        if (recipientCount > 0) message += `，已通知 ${recipientCount} 名值班管理员`;
+        if (escalated) message += `，该告警已达到 ${alertPolicy.followUpEscalationThreshold || 2} 次升级阈值`;
+        showNotice(message, 'info');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function submitAlertAssignment() {
+      if (!selectedAlert.value) return;
+      if (!assignAlertForm.assignedTo) {
+        showNotice('请先选择责任人', 'error');
+        return;
+      }
+      const res = await guarded(`/api/admin/alerts/${selectedAlert.value.id}/assign`, 'POST', {
+        assignedTo: assignAlertForm.assignedTo,
+        assignNote: assignAlertForm.assignNote
+      });
+      if (res.code === 200) {
+        const recipientCount = Number(res.data?.recipientCount || 0);
+        const assigneeLabel = res.data?.assignedDisplayName
+          ? `${res.data.assignedDisplayName}（${res.data.assignedTo}）`
+          : alertAssigneeText(res.data?.assignedTo || assignAlertForm.assignedTo);
+        closeAssignAlertModal();
+        await loadAlerts();
+        let message = `告警已指派给 ${assigneeLabel}`;
+        if (recipientCount > 0) message += `，并已通知 ${recipientCount} 名责任人`;
+        showNotice(message, 'info');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function claimAlertForMe(alertItem) {
+      if (!alertItem || !auth.profile?.username) {
+        showNotice('当前无法认领该告警', 'error');
+        return;
+      }
+      const res = await guarded(`/api/admin/alerts/${alertItem.id}/assign`, 'POST', {
+        assignedTo: auth.profile.username,
+        assignNote: '管理员主动认领告警'
+      });
+      if (res.code === 200) {
+        await loadAlerts();
+        showNotice('告警已认领给我', 'info');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function submitBatchAlertResolution() {
+      if (selectedAlertIds.value.length === 0) return;
+      const res = await guarded('/api/admin/alerts/batch-resolve', 'POST', {
+        alertIds: selectedAlertIds.value,
+        resolveNote: batchResolveAlertForm.resolveNote
+      });
+      if (res.code === 200) {
+        const resolvedCount = Number(res.data?.resolvedCount || selectedAlertIds.value.length);
+        const skippedCount = Number(res.data?.skippedResolvedCount || 0);
+        const missingCount = Number(res.data?.missingCount || 0);
+        closeBatchResolveAlertModal();
+        selectedAlertIds.value = [];
+        await loadAlerts();
+        let message = `已批量处理 ${resolvedCount} 条告警`;
+        if (skippedCount > 0) message += `，跳过 ${skippedCount} 条已处理告警`;
+        if (missingCount > 0) message += `，未找到 ${missingCount} 条告警`;
+        showNotice(message);
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function submitBatchAlertFollowUp() {
+      if (selectedAlertIds.value.length === 0) return;
+      const res = await guarded('/api/admin/alerts/batch-follow-up', 'POST', {
+        alertIds: selectedAlertIds.value,
+        followUpNote: batchFollowUpAlertForm.followUpNote
+      });
+      if (res.code === 200) {
+        const followedUpCount = Number(res.data?.followedUpCount || selectedAlertIds.value.length);
+        const skippedCount = Number(res.data?.skippedResolvedCount || 0);
+        const maxFollowUpCount = Number(res.data?.maxFollowUpCount || 0);
+        const recipientCount = Number(res.data?.recipientCount || 0);
+        const escalatedCount = Number(res.data?.escalatedCount || 0);
+        closeBatchFollowUpAlertModal();
+        selectedAlertIds.value = [];
+        await loadAlerts();
+        let message = `已批量催办 ${followedUpCount} 条告警`;
+        if (skippedCount > 0) message += `，跳过 ${skippedCount} 条已处理告警`;
+        if (recipientCount > 0) message += `，已通知 ${recipientCount} 名值班管理员`;
+        if (maxFollowUpCount >= alertEscalationThreshold()) message += '，其中部分告警已达到升级阈值';
+        if (escalatedCount > 0) message += `（新增升级 ${escalatedCount} 条）`;
+        showNotice(message, 'info');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function submitBatchAlertAssignment() {
+      if (selectedAlertIds.value.length === 0) return;
+      if (!batchAssignAlertForm.assignedTo) {
+        showNotice('请先选择责任人', 'error');
+        return;
+      }
+      const res = await guarded('/api/admin/alerts/batch-assign', 'POST', {
+        alertIds: selectedAlertIds.value,
+        assignedTo: batchAssignAlertForm.assignedTo,
+        assignNote: batchAssignAlertForm.assignNote
+      });
+      if (res.code === 200) {
+        const assignedCount = Number(res.data?.assignedCount || selectedAlertIds.value.length);
+        const skippedCount = Number(res.data?.skippedResolvedCount || 0);
+        const missingCount = Number(res.data?.missingCount || 0);
+        const recipientCount = Number(res.data?.recipientCount || 0);
+        const assigneeLabel = res.data?.assignedDisplayName
+          ? `${res.data.assignedDisplayName}（${res.data.assignedTo}）`
+          : alertAssigneeText(res.data?.assignedTo || batchAssignAlertForm.assignedTo);
+        closeBatchAssignAlertModal();
+        selectedAlertIds.value = [];
+        await loadAlerts();
+        let message = `已批量指派 ${assignedCount} 条告警给 ${assigneeLabel}`;
+        if (skippedCount > 0) message += `，跳过 ${skippedCount} 条已处理告警`;
+        if (missingCount > 0) message += `，未找到 ${missingCount} 条告警`;
+        if (recipientCount > 0) message += `，并已通知 ${recipientCount} 名责任人`;
+        showNotice(message, 'info');
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function triggerAutoEscalation() {
+      openConfirmModal({
+        title: '自动升级超时告警',
+        message: `确认将当前所有超过 ${alertPolicy.overdueHours || 2} 小时未处理且尚未进入升级态的告警自动升级，并通知值班管理员吗？`,
+        confirmText: '确认升级',
+        tone: 'danger',
+        onConfirm: async () => {
+          const res = await guarded('/api/admin/alerts/auto-escalate', 'POST');
+          if (res.code === 200) {
+            const escalatedCount = Number(res.data?.escalatedCount || 0);
+            const recipientCount = Number(res.data?.recipientCount || 0);
+            const escalatedAlertCount = Number(res.data?.escalatedCount || 0);
+            await loadAlerts();
+            if (escalatedCount <= 0) {
+              showNotice('当前没有需要自动升级的超时告警', 'info');
+              return;
+            }
+            let message = `已自动升级 ${escalatedCount} 条超时告警`;
+            if (recipientCount > 0) message += `，并通知 ${recipientCount} 名值班管理员`;
+            if (escalatedAlertCount > 0) message += `（升级告警 ${escalatedAlertCount} 条）`;
+            showNotice(message, 'info');
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
     }
 
     async function loadAdminAccounts() {
-      const res = await guarded('/api/admin/user/admin-accounts');
-      if (res.code === 200 && res.data) adminAccounts.value = res.data.admins || [];
+      const res = await guarded(`/api/admin/user/admin-accounts?page=${adminPagination.page}&size=${adminPagination.size}`);
+      if (res.code === 200 && res.data) {
+        adminAccounts.value = res.data.admins || [];
+        adminPagination.total = Number(res.data.total || 0);
+        adminPagination.page = Number(res.data.page || 0);
+        adminPagination.size = Number(res.data.size || adminPagination.size);
+      }
+    }
+
+    async function changeAdminPage(nextPage) {
+      if (nextPage < 0 || nextPage >= adminTotalPages.value) return;
+      adminPagination.page = nextPage;
+      await loadAdminAccounts();
     }
 
     function openAdminModal() {
@@ -1336,16 +3796,31 @@ createApp({
       if (res.code === 200) {
         showAdminModal.value = false;
         loadAdminAccounts();
+        showNotice('管理员账号已创建');
       } else {
-        alert(res.message);
+        showNotice(res.message, 'error');
       }
     }
 
     async function toggleAdminStatus(admin) {
       const status = admin.status === 0 ? 1 : 0;
-      const res = await guarded(`/api/admin/user/admin-accounts/${admin.id}/status`, 'POST', { status });
-      if (res.code === 200) loadAdminAccounts();
-      else alert(res.message);
+      openConfirmModal({
+        title: status === 0 ? '启用管理员账号' : '停用管理员账号',
+        message: status === 0
+          ? `确认重新启用管理员 ${admin.username} 吗？`
+          : `确认停用管理员 ${admin.username} 吗？停用后该账号将无法登录后台。`,
+        confirmText: status === 0 ? '确认启用' : '确认停用',
+        tone: status === 0 ? 'primary' : 'danger',
+        onConfirm: async () => {
+          const res = await guarded(`/api/admin/user/admin-accounts/${admin.id}/status`, 'POST', { status });
+          if (res.code === 200) {
+            loadAdminAccounts();
+            showNotice(status === 0 ? '管理员已启用' : '管理员已停用');
+          } else {
+            showNotice(res.message, 'error');
+          }
+        }
+      });
     }
 
     function openResetPasswordModal(admin) {
@@ -1365,15 +3840,26 @@ createApp({
       const res = await guarded(`/api/admin/user/admin-accounts/${selectedAdmin.value.id}/reset-password`, 'POST', resetPasswordForm);
       if (res.code === 200) {
         closeResetPasswordModal();
-        alert('管理员密码已重置');
+        showNotice('管理员密码已重置');
       } else {
-        alert(res.message);
+        showNotice(res.message, 'error');
       }
     }
 
     async function loadAuditLogs() {
-      const res = await guarded('/api/admin/audit/list');
-      if (res.code === 200 && res.data) auditLogs.value = res.data.logs || [];
+      const res = await guarded(`/api/admin/audit/list?page=${auditPagination.page}&size=${auditPagination.size}`);
+      if (res.code === 200 && res.data) {
+        auditLogs.value = res.data.logs || [];
+        auditPagination.total = Number(res.data.total || 0);
+        auditPagination.page = Number(res.data.page || 0);
+        auditPagination.size = Number(res.data.size || auditPagination.size);
+      }
+    }
+
+    async function changeAuditPage(nextPage) {
+      if (nextPage < 0 || nextPage >= auditTotalPages.value) return;
+      auditPagination.page = nextPage;
+      await loadAuditLogs();
     }
 
     function switchPage(nextPage) {
@@ -1387,8 +3873,12 @@ createApp({
         dashboard: async () => { await loadDashboard(); },
         stations: async () => { await loadStations(); },
         piles: async () => { await Promise.all([loadPiles(), loadStations()]); },
+        users: async () => { await loadUsers(); },
         pricing: async () => { await Promise.all([loadPricingStations(), loadPricing()]); },
-        alerts: async () => { await loadAlerts(); },
+        alerts: async () => { await Promise.all([loadAlertPolicy(), loadAlerts(), loadAlertWorkbenchPiles(), loadAlertHandlers()]); },
+        notifications: async () => { await loadNotifications(); },
+        showcase: async () => { await loadShowcasePage(); },
+        report: async () => { await loadReportPage(); },
         admins: async () => { await loadAdminAccounts(); },
         audit: async () => { await loadAuditLogs(); }
       };
@@ -1397,8 +3887,190 @@ createApp({
 
     function alertBadge(type) {
       if (type === 'OFFLINE') return 'badge-gray';
-      if (type === 'OVER_VOLTAGE') return 'badge-red';
+      if (type === 'OVER_VOLTAGE' || type === 'UNDER_VOLTAGE' || type === 'OVERCURRENT' || type === 'FAULT') return 'badge-red';
+      if (type === 'CHARGE_INTERRUPTED' || type === 'DISCONNECT') return 'badge-yellow';
       return 'badge-yellow';
+    }
+
+    function alertTypeText(type) {
+      if (type === 'OFFLINE') return '离线';
+      if (type === 'FAULT') return '故障';
+      if (type === 'OVER_VOLTAGE') return '过压';
+      if (type === 'UNDER_VOLTAGE') return '欠压';
+      if (type === 'OVERCURRENT') return '过流';
+      if (type === 'CHARGE_INTERRUPTED') return '充电中断';
+      if (type === 'DISCONNECT') return '断连';
+      return type || '未知告警';
+    }
+
+    function notificationCategoryText(category) {
+      if (category === 'ALERT_ASSIGNMENT') return '责任人指派';
+      if (category === 'ALERT_FOLLOW_UP') return '告警催办';
+      if (category === 'ALERT_ESCALATION') return '告警升级';
+      return category || '普通通知';
+    }
+
+    function notificationCategoryBadge(category) {
+      if (category === 'ALERT_ASSIGNMENT') return 'badge-blue';
+      if (category === 'ALERT_FOLLOW_UP') return 'badge-yellow';
+      if (category === 'ALERT_ESCALATION') return 'badge-red';
+      return 'badge-gray';
+    }
+
+    function notificationPriorityText(priorityLevel) {
+      if (priorityLevel === 'HIGH') return '高优先级';
+      if (priorityLevel === 'LOW') return '低优先级';
+      return '中优先级';
+    }
+
+    function notificationPriorityBadge(priorityLevel) {
+      if (priorityLevel === 'HIGH') return 'badge-red';
+      if (priorityLevel === 'LOW') return 'badge-gray';
+      return 'badge-blue';
+    }
+
+    function followUpActorText(actor) {
+      if (!actor) return '--';
+      if (actor === 'SYSTEM_AUTO_ESCALATE') return '系统自动升级';
+      return actor;
+    }
+
+    function alertStageText(alert) {
+      if (!alert) return '待处理';
+      if (alert.resolved) return '已闭环';
+      if ((alert.followUpCount || 0) >= alertEscalationThreshold()) return '已升级待处理';
+      if (isAlertOverdue(alert)) return '超时待处理';
+      if ((alert.followUpCount || 0) > 0) return '已催办待处理';
+      if (alert.assignedTo) return '已指派待处理';
+      if ((alert.occurrenceCount || 1) > 1) return '重复触发待排查';
+      return '新告警待确认';
+    }
+
+    function alertStageBadge(alert) {
+      if (!alert) return 'badge-gray';
+      if (alert.resolved) return 'badge-green';
+      if ((alert.followUpCount || 0) >= alertEscalationThreshold()) return 'badge-red';
+      if (isAlertOverdue(alert)) return 'badge-yellow';
+      if ((alert.followUpCount || 0) > 0) return 'badge-blue';
+      if (alert.assignedTo) return 'badge-blue';
+      if ((alert.occurrenceCount || 1) > 1) return 'badge-yellow';
+      return 'badge-gray';
+    }
+
+    function alertHandlingPath(alert) {
+      if (!alert) return '--';
+      const steps = ['系统识别告警'];
+      if ((alert.occurrenceCount || 1) > 1) {
+        steps.push(`重复触发 ${alert.occurrenceCount || 1} 次`);
+      }
+      if ((alert.followUpCount || 0) > 0) {
+        steps.push(`人工催办 ${alert.followUpCount || 0} 次`);
+      }
+      if (alert.assignedTo) {
+        steps.push(`已指派给 ${alertAssigneeText(alert.assignedTo)}`);
+      }
+      if ((alert.followUpCount || 0) >= alertEscalationThreshold()) {
+        steps.push('进入升级处理');
+      }
+      if (alert.resolved) {
+        steps.push(`管理员 ${followUpActorText(alert.resolvedBy)} 已处理`);
+      } else {
+        steps.push('等待人工闭环');
+      }
+      return steps.join(' -> ');
+    }
+
+    function alertHandlingTip(alert) {
+      if (!alert) return '建议先核对告警详情与当前设备状态。';
+      if ((alert.occurrenceCount || 1) > 1) {
+        return '该告警已重复触发，建议优先排查根因并确认是否需要现场处理。';
+      }
+      if ((alert.followUpCount || 0) >= alertEscalationThreshold()) {
+        return '该告警已进入升级态，建议立即联系现场值班人员并同步负责人。';
+      }
+      if (isAlertOverdue(alert)) {
+        return '该告警已超时未处理，建议优先催办并确认现场反馈。';
+      }
+      if (alert.alertType === 'OFFLINE') {
+        return '建议检查设备供电、网络连接和最近心跳上报状态。';
+      }
+      if (alert.alertType === 'FAULT') {
+        return '建议先远程重启设备，再安排现场检查硬件故障。';
+      }
+      if (alert.alertType === 'OVER_VOLTAGE') {
+        return '建议暂停充电并检查输入电压、配电柜和站点供电环境。';
+      }
+      if (alert.alertType === 'UNDER_VOLTAGE') {
+        return '建议检查电网波动、负载情况和设备供电稳定性。';
+      }
+      if (alert.alertType === 'OVERCURRENT') {
+        return '建议检查枪线、车辆侧需求电流和设备保护参数。';
+      }
+      if (alert.alertType === 'CHARGE_INTERRUPTED' || alert.alertType === 'DISCONNECT') {
+        return '建议核对用户侧连接情况、充电会话状态和近期中断日志。';
+      }
+      return '建议结合设备日志和站点状态继续排查。';
+    }
+
+    function alertSeverityScore(type) {
+      if (type === 'FAULT' || type === 'OVER_VOLTAGE' || type === 'UNDER_VOLTAGE' || type === 'OVERCURRENT') return 3;
+      if (type === 'CHARGE_INTERRUPTED' || type === 'DISCONNECT') return 2;
+      if (type === 'OFFLINE') return 1;
+      return 1;
+    }
+
+    function alertSeverityText(type) {
+      const score = alertSeverityScore(type);
+      if (score >= 3) return '高风险';
+      if (score === 2) return '中风险';
+      return '低风险';
+    }
+
+    function alertSeverityBadge(type) {
+      const score = alertSeverityScore(type);
+      if (score >= 3) return 'badge-red';
+      if (score === 2) return 'badge-yellow';
+      return 'badge-gray';
+    }
+
+    function getDateValue(value) {
+      if (!value) return 0;
+      const date = new Date(String(value).replace(' ', 'T'));
+      return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+    }
+
+    function formatDuration(ms) {
+      if (!Number.isFinite(ms) || ms <= 0) return '刚刚';
+      const minutes = Math.floor(ms / 60000);
+      if (minutes < 1) return '不到 1 分钟';
+      if (minutes < 60) return `${minutes} 分钟`;
+      const hours = Math.floor(minutes / 60);
+      const remainMinutes = minutes % 60;
+      if (hours < 24) return remainMinutes ? `${hours} 小时 ${remainMinutes} 分钟` : `${hours} 小时`;
+      const days = Math.floor(hours / 24);
+      const remainHours = hours % 24;
+      return remainHours ? `${days} 天 ${remainHours} 小时` : `${days} 天`;
+    }
+
+    function alertDurationText(alert) {
+      const start = getDateValue(alert?.createTime);
+      if (!start) return '--';
+      const end = alert?.resolved ? getDateValue(alert.resolveTime) || Date.now() : Date.now();
+      return formatDuration(end - start);
+    }
+
+    function alertResolveDurationText(minutes) {
+      const numeric = Number(minutes || 0);
+      if (!Number.isFinite(numeric) || numeric <= 0) return '暂无';
+      return formatDuration(numeric * 60000);
+    }
+
+    function alertEscalationThreshold() {
+      return Math.max(1, Number(alertPolicy.followUpEscalationThreshold || 2));
+    }
+
+    function isAlertOverdue(alert) {
+      return !alert?.resolved && Date.now() - getDateValue(alert?.createTime) >= Math.max(1, Number(alertPolicy.overdueHours || 2)) * 60 * 60 * 1000;
     }
 
     function pileStatusBadge(status) {
@@ -1414,30 +4086,82 @@ createApp({
       if (auth.loggedIn) {
         await loadAdminMe();
         await refreshCurrentPage();
+        loadNotificationSummary();
+        setInterval(() => { if (auth.loggedIn) loadNotificationSummary(); }, 30000);
       }
     });
 
     return {
+      notice,
       auth,
       loginForm,
       page,
       dash,
+      reportSnapshotAt,
+      financeFilters,
+      dailyFinance,
       monthlyReport,
       hourlyUsage,
       stationRevenue,
+      operationsSnapshot,
+      displayStationRevenue,
+      alertTypeStats,
+      alertTopPiles,
+      showcaseHighlights,
+      showcaseDemoSteps,
+      reportAlerts,
       stations,
       piles,
+      alertWorkbenchPiles,
       pileFilter,
+      selectedPileIds,
       pricingStationId,
       pricingStations,
       pricingRules,
+      users,
+      userStatusFilter,
+      userPagination,
       alerts,
+      alertHandlers,
+      alertResolvedFilter,
+      alertTypeFilter,
+      alertStageFilter,
+      alertAssigneeFilter,
+      alertPileFilter,
+      notifications,
+      notificationReadFilter,
+      notificationCategoryFilter,
+      notificationSummary,
+      notificationPagination,
+      alertPolicy,
+      alertPolicyForm,
+      alertSummary,
+      selectedAlertIds,
+      reportAlertItems,
       adminAccounts,
+      adminPagination,
       auditLogs,
+      auditPagination,
       visibleNav,
       currentPageTitle,
       currentPageSubtitle,
       canManageAdmins,
+      canBanUsers,
+      canAdjustBalance,
+      canViewRechargeHistory,
+      canViewFinanceSummary,
+      canViewHourlyUsage,
+      canViewAlerts,
+      canViewNotifications,
+      canRemoteControl,
+      canManageAlertPolicy,
+      allPilesSelected,
+      userTotalPages,
+      adminTotalPages,
+      auditTotalPages,
+      notificationTotalPages,
+      selectableAlertIds,
+      allSelectableAlertsSelected,
       statusMap,
       showStationModal,
       editingStation,
@@ -1447,34 +4171,145 @@ createApp({
       pileForm,
       showRuleModal,
       ruleForm,
+      showBalanceModal,
+      selectedUser,
+      userDetail,
+      showUserDetailModal,
+      balanceForm,
+      showRechargeHistoryModal,
+      rechargeHistory,
+      showPileControlModal,
+      selectedPile,
+      firmwareForm,
+      pileParamsForm,
+      showResolveAlertModal,
+      selectedAlert,
+      resolveAlertForm,
+      mockAlertForm,
+      showBatchResolveAlertModal,
+      batchResolveAlertForm,
+      showFollowUpAlertModal,
+      followUpAlertForm,
+      showBatchFollowUpAlertModal,
+      batchFollowUpAlertForm,
+      showAssignAlertModal,
+      assignAlertForm,
+      showBatchAssignAlertModal,
+      batchAssignAlertForm,
       showAdminModal,
       adminForm,
       showResetPasswordModal,
       selectedAdmin,
       resetPasswordForm,
+      showConfirmModal,
+      confirmState,
       login,
       logout,
       switchPage,
       refreshCurrentPage,
       loadAdminMe,
       formatMoney,
+      applyFinanceFilters,
+      exportTrendCsv,
+      exportStationRevenueCsv,
+      exportHourlyUsageCsv,
+      exportAlertsCsv,
+      exportOperationsSnapshot,
+      loadShowcasePage,
+      printReport,
       openStationModal,
       saveStation,
       deleteStation,
       openPileModal,
       savePile,
+      toggleSelectAllPiles,
       togglePileStatus,
+      batchUpdatePileStatus,
+      openPileControlModal,
+      openAlertPileControl,
+      closePileControlModal,
+      rebootPile,
+      toggleRemoteEnable,
+      submitFirmwareUpdate,
+      submitPileParams,
+      loadUsers,
+      changeUserPage,
+      applyUserFilter,
+      openUserDetailModal,
+      closeUserDetailModal,
+      toggleUserStatus,
+      openBalanceModal,
+      closeBalanceModal,
+      submitBalanceAdjust,
+      openRechargeHistoryModal,
+      closeRechargeHistoryModal,
       openRuleModal,
       saveRule,
       deleteRule,
-      resolveAlert,
+      loadAlerts,
+      loadAlertPolicy,
+      loadAlertHandlers,
+      loadAlertWorkbenchPiles,
+      loadNotifications,
+      applyNotificationFilter,
+      resetAlertPolicyForm,
+      saveAlertPolicy,
+      changeNotificationPage,
+      markNotificationRead,
+      markAllNotificationsRead,
+      openNotificationTarget,
+      applyAlertDemoPreset,
+      submitMockAlert,
+      toggleSelectAllAlerts,
+      openResolveAlertModal,
+      closeResolveAlertModal,
+      openFollowUpAlertModal,
+      closeFollowUpAlertModal,
+      openAssignAlertModal,
+      closeAssignAlertModal,
+      openBatchResolveAlertModal,
+      closeBatchResolveAlertModal,
+      openBatchFollowUpAlertModal,
+      closeBatchFollowUpAlertModal,
+      openBatchAssignAlertModal,
+      closeBatchAssignAlertModal,
+      submitAlertResolution,
+      submitAlertFollowUp,
+      submitAlertAssignment,
+      claimAlertForMe,
+      submitBatchAlertResolution,
+      submitBatchAlertFollowUp,
+      submitBatchAlertAssignment,
+      triggerAutoEscalation,
       openAdminModal,
+      changeAdminPage,
       createAdminAccount,
       toggleAdminStatus,
       openResetPasswordModal,
       closeResetPasswordModal,
       resetAdminPassword,
+      changeAuditPage,
       alertBadge,
+      alertTypeText,
+      notificationCategoryText,
+      notificationCategoryBadge,
+      notificationPriorityText,
+      notificationPriorityBadge,
+      followUpActorText,
+      alertAssigneeText,
+      alertStageText,
+      alertStageBadge,
+      alertHandlingPath,
+      alertHandlingTip,
+      alertSeverityText,
+      alertSeverityBadge,
+      alertDurationText,
+      alertResolveDurationText,
+      alertEscalationThreshold,
+      isAlertOverdue,
+      formatDateTimeValue,
+      closeConfirmModal,
+      submitConfirmModal,
       pileStatusBadge
     };
   }

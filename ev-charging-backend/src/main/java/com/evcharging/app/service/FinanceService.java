@@ -207,6 +207,46 @@ public class FinanceService {
     }
 
     /**
+     * 汇总管理端报表页所需的运营快照。
+     */
+    public FinanceReportDTO.OperationsSnapshot getOperationsSnapshot(String dailyDate,
+                                                                     String month,
+                                                                     String startDate,
+                                                                     String endDate,
+                                                                     String usageDate) {
+        FinanceReportDTO.DailyReport dailyReport = getDailyReport(dailyDate);
+        FinanceReportDTO.MonthlyReport monthlyReport = getMonthlyReport(month);
+        List<FinanceReportDTO.StationRevenue> stationRevenue = getStationRevenue(startDate, endDate);
+        List<FinanceReportDTO.HourlyUsage> hourlyUsage = getHourlyUsage(usageDate);
+
+        FinanceReportDTO.HourlyUsage peakUsage = hourlyUsage.stream()
+                .max(Comparator
+                        .comparing((FinanceReportDTO.HourlyUsage item) -> item.getOrders() == null ? 0 : item.getOrders())
+                        .thenComparing(item -> item.getRevenue() == null ? BigDecimal.ZERO : item.getRevenue()))
+                .orElse(null);
+
+        FinanceReportDTO.OperationsSnapshot snapshot = new FinanceReportDTO.OperationsSnapshot();
+        snapshot.setGeneratedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        snapshot.setDailyDate(dailyDate);
+        snapshot.setTrendMonth(month);
+        snapshot.setRangeStartDate(startDate);
+        snapshot.setRangeEndDate(endDate);
+        snapshot.setUsageDate(usageDate);
+        snapshot.setDailyReport(dailyReport);
+        snapshot.setMonthlyReport(monthlyReport);
+        snapshot.setStationRevenue(stationRevenue);
+        snapshot.setTopStations(stationRevenue.stream().limit(5).collect(Collectors.toList()));
+        snapshot.setHourlyUsage(hourlyUsage);
+        snapshot.setPeakHour(peakUsage == null ? null : peakUsage.getHour());
+        snapshot.setPeakHourRevenue(peakUsage == null ? BigDecimal.ZERO : defaultZero(peakUsage.getRevenue()));
+        snapshot.setPeakHourEnergy(peakUsage == null ? BigDecimal.ZERO : defaultZero(peakUsage.getTotalEnergy()));
+        snapshot.setPeakHourUtilizationRate(peakUsage == null ? BigDecimal.ZERO : defaultZero(peakUsage.getUtilizationRate()));
+        snapshot.setAvgRevenuePerKwh(safeDivide(dailyReport.getTotalRevenue(), dailyReport.getTotalEnergy()));
+        snapshot.setHighlightSummary(buildSnapshotSummary(snapshot));
+        return snapshot;
+    }
+
+    /**
      * 通用报表计算
      */
     private FinanceReportDTO.DailyReport calculateReport(List<ChargingOrder> orders, String date) {
@@ -249,5 +289,54 @@ public class FinanceService {
         report.setAvgOrderFee(avgOrderFee);
 
         return report;
+    }
+
+    private BigDecimal defaultZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private BigDecimal safeDivide(BigDecimal numerator, BigDecimal denominator) {
+        if (numerator == null || denominator == null || denominator.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return numerator.divide(denominator, 2, RoundingMode.HALF_UP);
+    }
+
+    private String buildSnapshotSummary(FinanceReportDTO.OperationsSnapshot snapshot) {
+        FinanceReportDTO.DailyReport dailyReport = snapshot.getDailyReport();
+        FinanceReportDTO.StationRevenue topStation = snapshot.getTopStations() == null || snapshot.getTopStations().isEmpty()
+                ? null
+                : snapshot.getTopStations().get(0);
+
+        StringBuilder builder = new StringBuilder();
+        builder.append(snapshot.getDailyDate()).append(" 运营快照：");
+        builder.append("当日完成 ")
+                .append(dailyReport.getCompletedOrders() == null ? 0 : dailyReport.getCompletedOrders())
+                .append("/")
+                .append(dailyReport.getTotalOrders() == null ? 0 : dailyReport.getTotalOrders())
+                .append(" 单，营收 ¥")
+                .append(defaultZero(dailyReport.getTotalRevenue()).setScale(2, RoundingMode.HALF_UP).toPlainString())
+                .append("，总电量 ")
+                .append(defaultZero(dailyReport.getTotalEnergy()).setScale(2, RoundingMode.HALF_UP).toPlainString())
+                .append(" kWh，单度电收入 ¥")
+                .append(defaultZero(snapshot.getAvgRevenuePerKwh()).setScale(2, RoundingMode.HALF_UP).toPlainString());
+
+        if (topStation != null) {
+            builder.append("；营收最佳站点为 ")
+                    .append(topStation.getStationName())
+                    .append("（¥")
+                    .append(defaultZero(topStation.getTotalRevenue()).setScale(2, RoundingMode.HALF_UP).toPlainString())
+                    .append("）");
+        }
+
+        if (snapshot.getPeakHour() != null) {
+            builder.append("；峰值时段为 ")
+                    .append(String.format("%02d:00", snapshot.getPeakHour()))
+                    .append("，利用率 ")
+                    .append(defaultZero(snapshot.getPeakHourUtilizationRate()).setScale(2, RoundingMode.HALF_UP).toPlainString())
+                    .append("%");
+        }
+        builder.append("。");
+        return builder.toString();
     }
 }

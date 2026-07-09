@@ -24,8 +24,41 @@ public class AlertRecord {
 
     private Boolean resolved;
 
+    @Column(name = "resolved_by", length = 64)
+    private String resolvedBy;
+
+    @Column(name = "resolve_note", length = 500)
+    private String resolveNote;
+
+    @Column(name = "follow_up_count")
+    private Integer followUpCount;
+
+    @Column(name = "occurrence_count")
+    private Integer occurrenceCount;
+
+    @Column(name = "last_follow_up_by", length = 64)
+    private String lastFollowUpBy;
+
+    @Column(name = "last_follow_up_note", length = 500)
+    private String lastFollowUpNote;
+
+    @Column(name = "assigned_to", length = 64)
+    private String assignedTo;
+
+    @Column(name = "assign_note", length = 500)
+    private String assignNote;
+
     @Column(name = "create_time")
     private LocalDateTime createTime;
+
+    @Column(name = "last_occurrence_time")
+    private LocalDateTime lastOccurrenceTime;
+
+    @Column(name = "last_follow_up_time")
+    private LocalDateTime lastFollowUpTime;
+
+    @Column(name = "assigned_time")
+    private LocalDateTime assignedTime;
 
     @Column(name = "resolve_time")
     private LocalDateTime resolveTime;
