@@ -2,6 +2,7 @@ package com.evcharging.app.repository;
 
 import com.evcharging.app.domain.entity.ChargingOrder;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -10,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
-public interface ChargingOrderRepository extends JpaRepository<ChargingOrder, String> {
+public interface ChargingOrderRepository extends JpaRepository<ChargingOrder, String>, JpaSpecificationExecutor<ChargingOrder> {
     List<ChargingOrder> findByPileIdAndStatus(String pileId, Integer status);
     List<ChargingOrder> findByUserIdOrderByStartTimeDesc(Long userId);
     List<ChargingOrder> findByStatus(Integer status);

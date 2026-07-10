@@ -119,6 +119,8 @@ mvn spring-boot:run
 
 ```bash
 cd ev-charging-backend
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="$JAVA_HOME/bin:$PATH"
 mvn test
 mvn test -Dtest=PricingServiceTest
 mvn test -Dtest=ChargingServiceTest
@@ -126,6 +128,8 @@ mvn test -Dtest=FinanceServiceTest
 mvn test -Dtest=WechatAuthServiceTest
 mvn test -Dtest=MqttConfigTest
 ```
+
+本机默认环境变量仍指向 Java 8，但 Homebrew 已安装 JDK 21。后端编译、测试和启动应显式使用 `/opt/homebrew/opt/openjdk@21`，不应再判断为“本机缺少 JDK 21”。
 
 ### 5.3 打包
 
@@ -342,4 +346,3 @@ rg "关键词" ev-charging-backend ev-charging-miniprogram ev-charging-admin
 - 阶段性总结、综述、进展说明优先放在 `项目文档/`
 - 若用户要求“写一份说明文档”，默认生成 Markdown 文档，文件名尽量直白
 - 若已有文档出现乱码，优先直接重写，不在乱码文本上做增量修补
-

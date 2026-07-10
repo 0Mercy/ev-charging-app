@@ -78,8 +78,12 @@ mysql -u root -p < sql/init.sql
 
 ```bash
 cd ev-charging-backend
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="$JAVA_HOME/bin:$PATH"
 mvn spring-boot:run
 ```
+
+当前 Mac 已通过 Homebrew 安装 JDK 21，但系统默认 `JAVA_HOME` 仍可能指向 Java 8，因此启动和测试前需要执行上面的两行环境设置。
 
 启动成功后访问：
 
@@ -141,6 +145,8 @@ mvn spring-boot:run
 
 ```bash
 cd ev-charging-backend
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="$JAVA_HOME/bin:$PATH"
 mvn test
 mvn test -Dtest=PricingServiceTest
 mvn package -DskipTests
