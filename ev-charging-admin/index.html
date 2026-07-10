@@ -528,6 +528,66 @@ canvas { max-height: 280px; }
 .mini-list-main { font-weight: 800; }
 .mini-list-sub { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .mini-list-value { font-weight: 800; color: var(--success); white-space: nowrap; }
+.heatmap-panel { margin-top: 18px; }
+.heatmap-wrap {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: 140px repeat(24, minmax(28px, 1fr));
+  gap: 4px;
+  min-width: 980px;
+}
+.heatmap-head,
+.heatmap-station,
+.heatmap-cell {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.heatmap-head {
+  text-align: center;
+  color: var(--muted);
+  padding: 6px 2px;
+}
+.heatmap-station {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  padding-right: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.heatmap-cell {
+  height: 34px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f172a;
+  font-weight: 700;
+  cursor: default;
+}
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.heatmap-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.heatmap-legend-color {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
 .print-report {
   display: grid;
   gap: 18px;
@@ -827,6 +887,43 @@ canvas { max-height: 280px; }
                 </div>
               </div>
               <canvas id="hourlyChart"></canvas>
+            </section>
+
+            <section class="panel heatmap-panel" v-if="canViewHourlyUsage">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">站点充电桩利用率热力图</div>
+                  <div class="panel-subtitle">按站点 × 24 小时展示当日订单利用率，颜色越深表示利用率越高</div>
+                </div>
+              </div>
+              <div class="heatmap-wrap" v-if="utilizationHeatmap.length">
+                <div class="heatmap-grid">
+                  <div class="heatmap-head">站点</div>
+                  <div class="heatmap-head" v-for="hour in heatmapHours" :key="'head-' + hour">{{ String(hour).padStart(2, '0') }}</div>
+                  <template v-for="station in utilizationHeatmap" :key="station.stationId">
+                    <div class="heatmap-station" :title="station.stationName">{{ station.stationName }}</div>
+                    <div
+                      class="heatmap-cell"
+                      v-for="cell in station.hourly"
+                      :key="station.stationId + '-' + cell.hour"
+                      :style="{ backgroundColor: utilizationHeatColor(cell.utilizationRate) }"
+                      :title="`${station.stationName} ${String(cell.hour).padStart(2, '0')}:00 利用率 ${Number(cell.utilizationRate || 0).toFixed(1)}%`"
+                    >
+                      {{ Number(cell.utilizationRate || 0) > 0 ? Number(cell.utilizationRate || 0).toFixed(0) : '' }}
+                    </div>
+                  </template>
+                </div>
+                <div class="heatmap-legend">
+                  <span>利用率图例：</span>
+                  <span class="heatmap-legend-item"><span class="heatmap-legend-color" style="background:#f1f5f9"></span>0%</span>
+                  <span class="heatmap-legend-item"><span class="heatmap-legend-color" style="background:#ccfbf1"></span>1-4%</span>
+                  <span class="heatmap-legend-item"><span class="heatmap-legend-color" style="background:#99f6e4"></span>5-9%</span>
+                  <span class="heatmap-legend-item"><span class="heatmap-legend-color" style="background:#5eead4"></span>10-14%</span>
+                  <span class="heatmap-legend-item"><span class="heatmap-legend-color" style="background:#14b8a6"></span>15-19%</span>
+                  <span class="heatmap-legend-item"><span class="heatmap-legend-color" style="background:#0f766e"></span>≥20%</span>
+                </div>
+              </div>
+              <div class="audit-meta" v-else>当前日期暂无足够订单数据生成热力图。</div>
             </section>
 
             <section class="panel" v-if="canViewFinanceSummary">
@@ -2108,6 +2205,8 @@ createApp({
     const dailyFinance = ref(null);
     const monthlyReport = ref({ dailyTrends: [] });
     const hourlyUsage = ref([]);
+    const utilizationHeatmap = ref([]);
+    const heatmapHours = Array.from({ length: 24 }, (_, index) => index);
     const stationRevenue = ref([]);
     const operationsSnapshot = ref(null);
     const stations = ref([]);
@@ -2459,6 +2558,7 @@ createApp({
       monthlyReport.value = { dailyTrends: [] };
       stationRevenue.value = [];
       hourlyUsage.value = [];
+      utilizationHeatmap.value = [];
       operationsSnapshot.value = null;
 
       if (canViewFinanceSummary.value) {
@@ -2488,6 +2588,11 @@ createApp({
       } else if (canViewHourlyUsage.value) {
         const hourlyRes = await guarded(`/api/admin/finance/hourly-usage?date=${usageDate}`);
         hourlyUsage.value = hourlyRes.code === 200 && hourlyRes.data ? hourlyRes.data : [];
+      }
+
+      if (canViewHourlyUsage.value) {
+        const heatmapRes = await guarded(`/api/admin/finance/utilization-heatmap?date=${usageDate}`);
+        utilizationHeatmap.value = heatmapRes.code === 200 && heatmapRes.data ? heatmapRes.data : [];
       }
 
       await nextTick();
@@ -2664,6 +2769,16 @@ createApp({
 
     function formatMoney(value) {
       return Number(value || 0).toFixed(2);
+    }
+
+    function utilizationHeatColor(rate) {
+      const value = Number(rate || 0);
+      if (value >= 20) return '#0f766e';
+      if (value >= 15) return '#14b8a6';
+      if (value >= 10) return '#5eead4';
+      if (value >= 5) return '#99f6e4';
+      if (value > 0) return '#ccfbf1';
+      return '#f1f5f9';
     }
 
     function formatDateTimeValue(value) {
@@ -4102,6 +4217,9 @@ createApp({
       dailyFinance,
       monthlyReport,
       hourlyUsage,
+      utilizationHeatmap,
+      heatmapHours,
+      utilizationHeatColor,
       stationRevenue,
       operationsSnapshot,
       displayStationRevenue,

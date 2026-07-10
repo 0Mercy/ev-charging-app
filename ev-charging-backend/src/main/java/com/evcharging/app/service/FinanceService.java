@@ -207,6 +207,57 @@ public class FinanceService {
     }
 
     /**
+     * 按站点和小时统计利用率，用于管理端热力图展示。
+     */
+    public List<FinanceReportDTO.StationUtilizationHeatmap> getStationUtilizationHeatmap(String date) {
+        LocalDate localDate = LocalDate.parse(date);
+        LocalDateTime start = localDate.atStartOfDay();
+        LocalDateTime end = localDate.plusDays(1).atStartOfDay();
+
+        List<ChargingOrder> orders = orderRepository.findByStartTimeBetween(start, end).stream()
+                .filter(o -> o.getStatus() == 2)
+                .filter(o -> o.getStationId() != null && !o.getStationId().isBlank())
+                .collect(Collectors.toList());
+
+        Map<String, Map<Integer, Long>> stationHourlyOrders = orders.stream()
+                .filter(o -> o.getStartTime() != null)
+                .collect(Collectors.groupingBy(
+                        ChargingOrder::getStationId,
+                        Collectors.groupingBy(o -> o.getStartTime().getHour(), Collectors.counting())
+                ));
+
+        return stationRepository.findAll().stream()
+                .map(station -> {
+                    int pileCount = Math.max(1, station.getTotalPiles() == null ? 1 : station.getTotalPiles());
+                    Map<Integer, Long> hourlyOrders = stationHourlyOrders.getOrDefault(
+                            station.getStationId(),
+                            Collections.emptyMap()
+                    );
+
+                    List<FinanceReportDTO.HourlyUtilizationCell> hourly = new ArrayList<>();
+                    for (int hour = 0; hour < 24; hour++) {
+                        long orderCount = hourlyOrders.getOrDefault(hour, 0L);
+                        FinanceReportDTO.HourlyUtilizationCell cell = new FinanceReportDTO.HourlyUtilizationCell();
+                        cell.setHour(hour);
+                        cell.setOrders((int) orderCount);
+                        cell.setUtilizationRate(BigDecimal.valueOf(orderCount)
+                                .multiply(BigDecimal.valueOf(100))
+                                .divide(BigDecimal.valueOf(pileCount), 2, RoundingMode.HALF_UP));
+                        hourly.add(cell);
+                    }
+
+                    FinanceReportDTO.StationUtilizationHeatmap heatmap = new FinanceReportDTO.StationUtilizationHeatmap();
+                    heatmap.setStationId(station.getStationId());
+                    heatmap.setStationName(station.getName());
+                    heatmap.setPileCount(pileCount);
+                    heatmap.setHourly(hourly);
+                    return heatmap;
+                })
+                .sorted(Comparator.comparing(FinanceReportDTO.StationUtilizationHeatmap::getStationName))
+                .collect(Collectors.toList());
+    }
+
+    /**
      * 汇总管理端报表页所需的运营快照。
      */
     public FinanceReportDTO.OperationsSnapshot getOperationsSnapshot(String dailyDate,

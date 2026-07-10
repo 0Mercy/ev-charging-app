@@ -1,4 +1,5 @@
 import api from '../../utils/api';
+import { requestChargingSubscribeMessage } from '../../utils/notification';
 
 Page({
   data: {
@@ -93,12 +94,14 @@ Page({
       .then(res => {
         if (!res) return;
         if (res.code === 200 && res.data) {
-          wx.showToast({ title: '启动成功', icon: 'success' });
-          setTimeout(() => {
-            wx.redirectTo({
-              url: `/pages/charging/charging?pileId=${pileId}&orderId=${res.data.orderId}`
-            });
-          }, 1000);
+          requestChargingSubscribeMessage().finally(() => {
+            wx.showToast({ title: '启动成功', icon: 'success' });
+            setTimeout(() => {
+              wx.redirectTo({
+                url: `/pages/charging/charging?pileId=${pileId}&orderId=${res.data.orderId}`
+              });
+            }, 800);
+          });
         } else {
           wx.showToast({ title: res.message || '启动失败', icon: 'none' });
         }

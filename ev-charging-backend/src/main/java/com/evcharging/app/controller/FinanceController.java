@@ -54,6 +54,15 @@ public class FinanceController {
         return ApiResult.ok(financeService.getHourlyUsage(date));
     }
 
+    @GetMapping("/utilization-heatmap")
+    public ApiResult<List<FinanceReportDTO.StationUtilizationHeatmap>> getStationUtilizationHeatmap(
+            @RequestParam String date,
+            HttpServletRequest request) {
+        AdminRoleGuard.require(AdminAuthContext.currentAdmin(request), "SUPER_ADMIN", "FINANCE", "OPS");
+        AdminRequestValidator.validateDate(date, "热力图统计日期");
+        return ApiResult.ok(financeService.getStationUtilizationHeatmap(date));
+    }
+
     @GetMapping("/snapshot")
     public ApiResult<FinanceReportDTO.OperationsSnapshot> getOperationsSnapshot(@RequestParam String dailyDate,
                                                                                 @RequestParam String month,

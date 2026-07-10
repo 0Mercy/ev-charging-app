@@ -1,5 +1,6 @@
 import api from '../../utils/api';
 import wsManager from '../../utils/websocket';
+import { requestChargingSubscribeMessage } from '../../utils/notification';
 
 Page({
   data: {
@@ -58,6 +59,7 @@ Page({
       });
 
       this.startMonitoring();
+      this.requestSubscribeIfNeeded();
     } else {
       wx.showToast({ title: '参数错误', icon: 'none' });
       setTimeout(() => wx.navigateBack(), 1500);
@@ -67,6 +69,12 @@ Page({
   onUnload() {
     wsManager.disconnect();
     if (this._durationTimer) clearInterval(this._durationTimer);
+  },
+
+  requestSubscribeIfNeeded() {
+    if (this._subscribeRequested) return;
+    this._subscribeRequested = true;
+    requestChargingSubscribeMessage();
   },
 
   startMonitoring() {

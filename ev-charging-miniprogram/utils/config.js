@@ -12,5 +12,10 @@ const toWebSocketUrl = (httpUrl) => {
 
 module.exports = {
   HTTP_BASE_URL,
-  WEBSOCKET_BASE_URL: toWebSocketUrl(HTTP_BASE_URL)
+  WEBSOCKET_BASE_URL: toWebSocketUrl(HTTP_BASE_URL),
+  // 在微信公众平台「订阅消息」中创建模板后填入 tmplId；留空则跳过订阅弹窗
+  SUBSCRIBE_TEMPLATES: {
+    chargingComplete: '',
+    chargingAlert: ''
+  }
 };

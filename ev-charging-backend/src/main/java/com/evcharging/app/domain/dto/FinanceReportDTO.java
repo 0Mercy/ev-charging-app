@@ -77,6 +77,27 @@ public class FinanceReportDTO {
     }
 
     /**
+     * 站点分时利用率热力图单元格。
+     */
+    @Data
+    public static class HourlyUtilizationCell {
+        private Integer hour;
+        private Integer orders;
+        private BigDecimal utilizationRate;
+    }
+
+    /**
+     * 站点利用率热力图行。
+     */
+    @Data
+    public static class StationUtilizationHeatmap {
+        private String stationId;
+        private String stationName;
+        private Integer pileCount;
+        private List<HourlyUtilizationCell> hourly;
+    }
+
+    /**
      * 管理端运营快照，用于固定日报和答辩展示。
      */
     @Data

@@ -7,6 +7,14 @@
 - `ev-charging-admin`：管理端静态页面
 - `sql`：本地数据库初始化脚本
 
+## 项目进度与文档
+
+- 当前完成情况、验证状态和后续方向：[开发进度报告](./项目文档/开发进度报告.md)
+- 全部文档分类入口：[项目文档索引](./项目文档/README.md)
+- 功能待办与优先级：[后续完善清单](./项目文档/后续完善清单.md)
+
+后续开发或新 AI 线程应先阅读开发进度报告，再按任务读取对应专题文档。
+
 ## 本地环境
 
 建议准备：
@@ -20,7 +28,7 @@
 
 ## 1. 先配置本地 MySQL
 
-后端默认连接信息在 [application.yml](/E:/Code/电动汽车充电服务应用开发/ev-charging-backend/src/main/resources/application.yml)：
+后端默认连接信息在 [application.yml](./ev-charging-backend/src/main/resources/application.yml)：
 
 - Host：`127.0.0.1`
 - Port：`3306`
@@ -30,7 +38,7 @@
 
 如果你的本地 MySQL 密码不是 `123456`，把这里改成你自己的密码即可。
 
-第一次使用时，执行 [sql/init.sql](/E:/Code/电动汽车充电服务应用开发/sql/init.sql)：
+第一次使用时，执行 [sql/init.sql](./sql/init.sql)：
 
 ```sql
 CREATE DATABASE IF NOT EXISTS ev_charging
@@ -88,7 +96,7 @@ mvn spring-boot:run
 
 对应文件：
 
-- [project.config.json](/E:/Code/电动汽车充电服务应用开发/ev-charging-miniprogram/project.config.json)
+- [project.config.json](./ev-charging-miniprogram/project.config.json)
 
 小程序默认请求后端地址：
 
@@ -97,10 +105,10 @@ mvn spring-boot:run
 
 对应文件：
 
-- [app.js](/E:/Code/电动汽车充电服务应用开发/ev-charging-miniprogram/app.js)
-- [utils/config.js](/E:/Code/电动汽车充电服务应用开发/ev-charging-miniprogram/utils/config.js)
-- [utils/api.js](/E:/Code/电动汽车充电服务应用开发/ev-charging-miniprogram/utils/api.js)
-- [utils/websocket.js](/E:/Code/电动汽车充电服务应用开发/ev-charging-miniprogram/utils/websocket.js)
+- [app.js](./ev-charging-miniprogram/app.js)
+- [utils/config.js](./ev-charging-miniprogram/utils/config.js)
+- [utils/api.js](./ev-charging-miniprogram/utils/api.js)
+- [utils/websocket.js](./ev-charging-miniprogram/utils/websocket.js)
 
 在微信开发者工具里建议确认：
 

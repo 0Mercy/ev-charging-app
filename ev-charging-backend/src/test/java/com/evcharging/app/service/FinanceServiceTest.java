@@ -63,6 +63,47 @@ class FinanceServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(hour10.getTotalEnergy()));
     }
 
+    @Test
+    @DisplayName("Station utilization heatmap groups completed orders by station and hour")
+    void getStationUtilizationHeatmapGroupsByStationAndHour() {
+        ChargingOrder stationAOrder = completedOrder("ORD-A", 9, "8.50", "30.00", "18.00");
+        ChargingOrder stationBOrder = completedOrder("ORD-B", 14, "5.50", "20.00", "12.00");
+        stationBOrder.setStationId("ST002");
+
+        ChargingStation stationA = new ChargingStation();
+        stationA.setStationId("ST001");
+        stationA.setName("科技园站");
+        stationA.setTotalPiles(10);
+
+        ChargingStation stationB = new ChargingStation();
+        stationB.setStationId("ST002");
+        stationB.setName("万象天地站");
+        stationB.setTotalPiles(5);
+
+        when(orderRepository.findByStartTimeBetween(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(List.of(stationAOrder, stationBOrder));
+        when(stationRepository.findAll()).thenReturn(List.of(stationA, stationB));
+
+        List<FinanceReportDTO.StationUtilizationHeatmap> heatmap =
+                financeService.getStationUtilizationHeatmap("2026-06-19");
+
+        assertEquals(2, heatmap.size());
+        FinanceReportDTO.StationUtilizationHeatmap stationAHeatmap = heatmap.stream()
+                .filter(item -> "ST001".equals(item.getStationId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(24, stationAHeatmap.getHourly().size());
+        assertEquals(1, stationAHeatmap.getHourly().get(9).getOrders());
+        assertEquals(0, new BigDecimal("10.00").compareTo(stationAHeatmap.getHourly().get(9).getUtilizationRate()));
+
+        FinanceReportDTO.StationUtilizationHeatmap stationBHeatmap = heatmap.stream()
+                .filter(item -> "ST002".equals(item.getStationId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1, stationBHeatmap.getHourly().get(14).getOrders());
+        assertEquals(0, new BigDecimal("20.00").compareTo(stationBHeatmap.getHourly().get(14).getUtilizationRate()));
+    }
+
     private ChargingOrder completedOrder(String orderId, int hour, String kwh, String fee, String electricityFee) {
         ChargingOrder order = new ChargingOrder();
         order.setOrderId(orderId);
