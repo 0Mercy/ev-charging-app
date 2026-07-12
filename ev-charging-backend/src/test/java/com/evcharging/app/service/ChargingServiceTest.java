@@ -192,4 +192,43 @@ class ChargingServiceTest {
         );
         assertTrue(ex.getMessage().contains("正在使用中") || ex.getMessage().contains("锁定"));
     }
+
+    @Test
+    @DisplayName("管理端取消进行中异常订单应释放充电桩和锁")
+    void testCancelAbnormalChargingOrder() {
+        ChargingOrder order = new ChargingOrder();
+        order.setOrderId("ORD-ABNORMAL");
+        order.setPileId("P-TEST-001");
+        order.setStatus(0);
+        testPile.setStatus(1);
+
+        when(orderRepository.findById("ORD-ABNORMAL")).thenReturn(Optional.of(order));
+        when(orderRepository.save(order)).thenReturn(order);
+        when(pileRepository.findById("P-TEST-001")).thenReturn(Optional.of(testPile));
+
+        ChargingOrder cancelled = chargingService.cancelAbnormalOrder("ORD-ABNORMAL");
+
+        assertEquals(3, cancelled.getStatus());
+        assertNotNull(cancelled.getEndTime());
+        assertEquals(0, testPile.getStatus());
+        verify(redisTemplate).delete("lock:pile:P-TEST-001");
+        verify(mqttCommandService).sendCommand("P-TEST-001", "stop");
+    }
+
+    @Test
+    @DisplayName("管理端不能取消已完成订单")
+    void testCannotCancelCompletedOrder() {
+        ChargingOrder order = new ChargingOrder();
+        order.setOrderId("ORD-COMPLETED");
+        order.setStatus(2);
+        when(orderRepository.findById("ORD-COMPLETED")).thenReturn(Optional.of(order));
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> chargingService.cancelAbnormalOrder("ORD-COMPLETED")
+        );
+
+        assertTrue(ex.getMessage().contains("仅进行中或待支付"));
+        verify(orderRepository, never()).save(any(ChargingOrder.class));
+    }
 }

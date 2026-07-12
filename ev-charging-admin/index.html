@@ -1090,6 +1090,66 @@ canvas { max-height: 280px; }
           </section>
         </template>
 
+        <template v-if="page === 'orders'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">订单管理</div>
+                <div class="panel-subtitle">查询平台订单、查看计费详情，并处理进行中或待支付的异常订单</div>
+              </div>
+              <div class="toolbar">
+                <input v-model.trim="orderKeyword" placeholder="订单号 / 用户ID / 桩 / 站点" @keyup.enter="applyOrderFilters">
+                <select v-model="orderStatusFilter" @change="applyOrderFilters">
+                  <option value="">全部状态</option>
+                  <option value="0">进行中</option>
+                  <option value="1">待支付</option>
+                  <option value="2">已完成</option>
+                  <option value="3">已取消</option>
+                </select>
+                <button class="btn btn-primary" @click="applyOrderFilters">查询</button>
+                <button class="btn btn-soft" @click="loadOrders">刷新</button>
+              </div>
+            </div>
+            <div class="table-shell">
+              <table>
+                <thead>
+                  <tr><th>订单号</th><th>用户</th><th>站点 / 充电桩</th><th>状态</th><th>充电量</th><th>总费用</th><th>开始时间</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="order in orders" :key="order.orderId">
+                    <td>{{ order.orderId }}</td>
+                    <td>#{{ order.userId }}</td>
+                    <td>{{ order.stationId || '--' }} / {{ order.pileId }}</td>
+                    <td><span :class="'badge ' + orderStatusBadge(order.status)">{{ orderStatusText(order.status) }}</span></td>
+                    <td>{{ Number(order.totalElectricity || 0).toFixed(2) }} kWh</td>
+                    <td>¥{{ formatMoney(order.totalFee) }}</td>
+                    <td>{{ formatDateTimeValue(order.startTime) }}</td>
+                    <td>
+                      <div class="chip-row">
+                        <button class="btn btn-outline" @click="openOrderDetail(order)">详情</button>
+                        <button
+                          v-if="order.status === 0 || order.status === 1"
+                          class="btn btn-danger"
+                          :disabled="!canManageOrders"
+                          @click="openCancelOrderModal(order)"
+                        >异常取消</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr v-if="orders.length === 0"><td colspan="8" class="empty">当前筛选下暂无订单</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <div class="panel-hint">共 {{ orderPagination.total }} 笔订单，当前第 {{ orderPagination.page + 1 }} / {{ orderTotalPages }} 页</div>
+              <div class="pager">
+                <button class="btn btn-outline" :disabled="orderPagination.page === 0" @click="changeOrderPage(orderPagination.page - 1)">上一页</button>
+                <button class="btn btn-outline" :disabled="orderPagination.page + 1 >= orderTotalPages" @click="changeOrderPage(orderPagination.page + 1)">下一页</button>
+              </div>
+            </div>
+          </section>
+        </template>
+
         <template v-if="page === 'pricing'">
           <section class="panel">
             <div class="panel-header">
@@ -1914,6 +1974,52 @@ canvas { max-height: 280px; }
       </div>
     </div>
 
+    <div class="modal-overlay" v-if="showOrderDetailModal" @click.self="closeOrderDetail">
+      <div class="modal">
+        <div class="modal-title">订单详情</div>
+        <div class="form-grid" v-if="selectedOrder">
+          <div class="form-group"><label>订单号</label><input :value="selectedOrder.orderId" disabled></div>
+          <div class="form-group"><label>订单状态</label><input :value="orderStatusText(selectedOrder.status)" disabled></div>
+          <div class="form-group"><label>用户 ID</label><input :value="selectedOrder.userId" disabled></div>
+          <div class="form-group"><label>站点 / 充电桩</label><input :value="(selectedOrder.stationId || '--') + ' / ' + selectedOrder.pileId" disabled></div>
+          <div class="form-group"><label>开始时间</label><input :value="formatDateTimeValue(selectedOrder.startTime)" disabled></div>
+          <div class="form-group"><label>结束时间</label><input :value="formatDateTimeValue(selectedOrder.endTime)" disabled></div>
+          <div class="form-group"><label>充电量</label><input :value="Number(selectedOrder.totalElectricity || 0).toFixed(2) + ' kWh'" disabled></div>
+          <div class="form-group"><label>支付时间</label><input :value="formatDateTimeValue(selectedOrder.payTime)" disabled></div>
+          <div class="form-group"><label>电费</label><input :value="'¥' + formatMoney(selectedOrder.electricityFee)" disabled></div>
+          <div class="form-group"><label>服务费</label><input :value="'¥' + formatMoney(selectedOrder.serviceFee)" disabled></div>
+          <div class="form-group"><label>总费用</label><input :value="'¥' + formatMoney(selectedOrder.totalFee)" disabled></div>
+          <div class="form-group"><label>碳减排</label><input :value="Number(selectedOrder.carbonEmission || 0).toFixed(2) + ' kg'" disabled></div>
+        </div>
+        <div v-if="billingPeriods(selectedOrder).length" class="mini-list" style="margin-top:18px;">
+          <div class="mini-list-item" v-for="period in billingPeriods(selectedOrder)" :key="period.period">
+            <div>
+              <div class="mini-list-main">{{ period.period }}时计费</div>
+              <div class="mini-list-sub">{{ period.kwh }} kWh × ¥{{ period.unitPrice }}</div>
+            </div>
+            <div class="mini-list-value">¥{{ formatMoney(period.fee) }}</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button v-if="selectedOrder && (selectedOrder.status === 0 || selectedOrder.status === 1)" class="btn btn-danger" :disabled="!canManageOrders" @click="openCancelOrderModal(selectedOrder)">异常取消</button>
+          <button class="btn btn-outline" @click="closeOrderDetail">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" v-if="showCancelOrderModal" @click.self="closeCancelOrderModal">
+      <div class="modal">
+        <div class="modal-title">异常取消订单</div>
+        <div class="panel-subtitle" style="margin-bottom:18px;">仅用于处理无法继续充电或无需继续支付的异常订单。已完成订单不能取消。</div>
+        <div class="form-group"><label>订单号</label><input :value="selectedOrder ? selectedOrder.orderId : '--'" disabled></div>
+        <div class="form-group"><label>取消原因</label><textarea v-model.trim="cancelOrderForm.reason" rows="4" maxlength="500" placeholder="例如：设备故障导致充电中断，运营人员确认取消"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" @click="closeCancelOrderModal">返回</button>
+          <button class="btn btn-danger" @click="submitCancelOrder">确认取消</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-overlay" v-if="showRechargeHistoryModal" @click.self="closeRechargeHistoryModal">
       <div class="modal">
         <div class="modal-title">余额调整记录</div>
@@ -2220,6 +2326,10 @@ createApp({
     const users = ref([]);
     const userStatusFilter = ref('');
     const userPagination = reactive({ page: 0, size: 10, total: 0 });
+    const orders = ref([]);
+    const orderStatusFilter = ref('');
+    const orderKeyword = ref('');
+    const orderPagination = reactive({ page: 0, size: 10, total: 0 });
     const alerts = ref([]);
     const alertHandlers = ref([]);
     const alertResolvedFilter = ref('false');
@@ -2293,6 +2403,10 @@ createApp({
     const balanceForm = reactive({ amount: 0, reason: '' });
     const showRechargeHistoryModal = ref(false);
     const rechargeHistory = ref([]);
+    const selectedOrder = ref(null);
+    const showOrderDetailModal = ref(false);
+    const showCancelOrderModal = ref(false);
+    const cancelOrderForm = reactive({ reason: '' });
 
     const showPileControlModal = ref(false);
     const selectedPile = ref(null);
@@ -2328,6 +2442,7 @@ createApp({
       { key: 'stations', label: '站点管理', icon: '⌂', roles: ['SUPER_ADMIN', 'OPS'] },
       { key: 'piles', label: '充电桩管理', icon: '▥', roles: ['SUPER_ADMIN', 'OPS'] },
       { key: 'users', label: '用户管理', icon: '◉', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
+      { key: 'orders', label: '订单管理', icon: '≡', roles: ['SUPER_ADMIN', 'OPS', 'FINANCE', 'CSR'] },
       { key: 'pricing', label: '计费规则', icon: '¥', roles: ['SUPER_ADMIN', 'OPS'] },
       { key: 'alerts', label: '告警中心', icon: '!', roles: ['SUPER_ADMIN', 'OPS', 'CSR'] },
       { key: 'notifications', label: '消息中心', icon: '✉', roles: ['SUPER_ADMIN', 'OPS', 'CSR'] },
@@ -2343,6 +2458,7 @@ createApp({
       stations: ['站点管理', '维护站点资料与服务费'],
       piles: ['充电桩管理', '查看与控制桩状态'],
       users: ['用户管理', '查看用户状态并执行运营操作'],
+      orders: ['订单管理', '查询订单详情并处理异常订单'],
       pricing: ['计费规则', '按站点维护峰平谷计费'],
       alerts: ['告警中心', '处理实时设备告警'],
       notifications: ['消息中心', '查看管理员通知记录与待办提醒'],
@@ -2365,6 +2481,7 @@ createApp({
     const canViewHourlyUsage = computed(() => ['SUPER_ADMIN', 'FINANCE', 'OPS'].includes(auth.profile?.roleCode));
     const canViewAlerts = computed(() => ['SUPER_ADMIN', 'OPS', 'CSR'].includes(auth.profile?.roleCode));
     const canViewNotifications = computed(() => ['SUPER_ADMIN', 'OPS', 'CSR'].includes(auth.profile?.roleCode));
+    const canManageOrders = computed(() => ['SUPER_ADMIN', 'OPS', 'CSR'].includes(auth.profile?.roleCode));
     const canRemoteControl = computed(() => ['SUPER_ADMIN', 'OPS'].includes(auth.profile?.roleCode));
     const canManageAlertPolicy = computed(() => ['SUPER_ADMIN', 'OPS'].includes(auth.profile?.roleCode));
     const displayStationRevenue = computed(() => (stationRevenue.value || []).slice(0, 5));
@@ -2437,6 +2554,7 @@ createApp({
       selectableAlertIds.value.length > 0 && selectableAlertIds.value.every(id => selectedAlertIds.value.includes(id))
     );
     const userTotalPages = computed(() => Math.max(1, Math.ceil((userPagination.total || 0) / userPagination.size)));
+    const orderTotalPages = computed(() => Math.max(1, Math.ceil((orderPagination.total || 0) / orderPagination.size)));
     const adminTotalPages = computed(() => Math.max(1, Math.ceil((adminPagination.total || 0) / adminPagination.size)));
     const auditTotalPages = computed(() => Math.max(1, Math.ceil((auditPagination.total || 0) / auditPagination.size)));
     const notificationTotalPages = computed(() => Math.max(1, Math.ceil((notificationPagination.total || 0) / notificationPagination.size)));
@@ -3068,6 +3186,105 @@ createApp({
     async function applyUserFilter() {
       userPagination.page = 0;
       await loadUsers();
+    }
+
+    async function loadOrders() {
+      const params = new URLSearchParams({
+        page: String(orderPagination.page),
+        size: String(orderPagination.size)
+      });
+      if (orderStatusFilter.value !== '') params.set('status', orderStatusFilter.value);
+      if (orderKeyword.value) params.set('keyword', orderKeyword.value);
+      const res = await guarded(`/api/admin/orders?${params.toString()}`);
+      if (res.code === 200 && res.data) {
+        orders.value = Array.isArray(res.data.orders) ? res.data.orders : [];
+        orderPagination.total = Number(res.data.total || 0);
+        orderPagination.page = Number(res.data.page || 0);
+        orderPagination.size = Number(res.data.size || orderPagination.size);
+      } else {
+        orders.value = [];
+        showNotice(res.message, 'error');
+      }
+    }
+
+    async function applyOrderFilters() {
+      orderPagination.page = 0;
+      await loadOrders();
+    }
+
+    async function changeOrderPage(nextPage) {
+      if (nextPage < 0 || nextPage >= orderTotalPages.value) return;
+      orderPagination.page = nextPage;
+      await loadOrders();
+    }
+
+    async function openOrderDetail(order) {
+      const res = await guarded(`/api/admin/orders/${encodeURIComponent(order.orderId)}`);
+      if (res.code === 200 && res.data) {
+        selectedOrder.value = res.data;
+        showOrderDetailModal.value = true;
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function closeOrderDetail() {
+      showOrderDetailModal.value = false;
+      if (!showCancelOrderModal.value) selectedOrder.value = null;
+    }
+
+    function openCancelOrderModal(order) {
+      selectedOrder.value = order;
+      cancelOrderForm.reason = '';
+      showCancelOrderModal.value = true;
+    }
+
+    function closeCancelOrderModal() {
+      showCancelOrderModal.value = false;
+      cancelOrderForm.reason = '';
+      if (!showOrderDetailModal.value) selectedOrder.value = null;
+    }
+
+    async function submitCancelOrder() {
+      if (!selectedOrder.value) return;
+      if (!cancelOrderForm.reason) {
+        showNotice('请输入异常取消原因', 'error');
+        return;
+      }
+      const orderId = selectedOrder.value.orderId;
+      const res = await guarded(`/api/admin/orders/${encodeURIComponent(orderId)}/cancel`, 'POST', {
+        reason: cancelOrderForm.reason
+      });
+      if (res.code === 200) {
+        showCancelOrderModal.value = false;
+        showOrderDetailModal.value = false;
+        selectedOrder.value = null;
+        cancelOrderForm.reason = '';
+        await loadOrders();
+        showNotice(`订单 ${orderId} 已取消`);
+      } else {
+        showNotice(res.message, 'error');
+      }
+    }
+
+    function orderStatusText(status) {
+      return ({ 0: '进行中', 1: '待支付', 2: '已完成', 3: '已取消' })[status] || '未知';
+    }
+
+    function orderStatusBadge(status) {
+      return ({ 0: 'badge-blue', 1: 'badge-yellow', 2: 'badge-green', 3: 'badge-gray' })[status] || 'badge-gray';
+    }
+
+    function billingPeriods(order) {
+      if (!order || !order.billingDetail) return [];
+      try {
+        const detail = typeof order.billingDetail === 'string'
+          ? JSON.parse(order.billingDetail)
+          : order.billingDetail;
+        return Array.isArray(detail?.periods) ? detail.periods : [];
+      } catch (error) {
+        return [];
+      }
     }
 
     async function openUserDetailModal(user) {
@@ -3989,6 +4206,7 @@ createApp({
         stations: async () => { await loadStations(); },
         piles: async () => { await Promise.all([loadPiles(), loadStations()]); },
         users: async () => { await loadUsers(); },
+        orders: async () => { await loadOrders(); },
         pricing: async () => { await Promise.all([loadPricingStations(), loadPricing()]); },
         alerts: async () => { await Promise.all([loadAlertPolicy(), loadAlerts(), loadAlertWorkbenchPiles(), loadAlertHandlers()]); },
         notifications: async () => { await loadNotifications(); },
@@ -4239,6 +4457,10 @@ createApp({
       users,
       userStatusFilter,
       userPagination,
+      orders,
+      orderStatusFilter,
+      orderKeyword,
+      orderPagination,
       alerts,
       alertHandlers,
       alertResolvedFilter,
@@ -4271,10 +4493,12 @@ createApp({
       canViewHourlyUsage,
       canViewAlerts,
       canViewNotifications,
+      canManageOrders,
       canRemoteControl,
       canManageAlertPolicy,
       allPilesSelected,
       userTotalPages,
+      orderTotalPages,
       adminTotalPages,
       auditTotalPages,
       notificationTotalPages,
@@ -4296,6 +4520,10 @@ createApp({
       balanceForm,
       showRechargeHistoryModal,
       rechargeHistory,
+      selectedOrder,
+      showOrderDetailModal,
+      showCancelOrderModal,
+      cancelOrderForm,
       showPileControlModal,
       selectedPile,
       firmwareForm,
@@ -4353,6 +4581,17 @@ createApp({
       loadUsers,
       changeUserPage,
       applyUserFilter,
+      loadOrders,
+      applyOrderFilters,
+      changeOrderPage,
+      openOrderDetail,
+      closeOrderDetail,
+      openCancelOrderModal,
+      closeCancelOrderModal,
+      submitCancelOrder,
+      orderStatusText,
+      orderStatusBadge,
+      billingPeriods,
       openUserDetailModal,
       closeUserDetailModal,
       toggleUserStatus,

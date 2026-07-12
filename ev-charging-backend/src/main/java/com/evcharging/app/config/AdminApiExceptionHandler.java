@@ -2,11 +2,12 @@ package com.evcharging.app.config;
 
 import com.evcharging.app.controller.AdminController;
 import com.evcharging.app.controller.FinanceController;
+import com.evcharging.app.controller.AdminOrderController;
 import com.evcharging.app.domain.dto.ApiResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = {AdminController.class, FinanceController.class})
+@RestControllerAdvice(assignableTypes = {AdminController.class, FinanceController.class, AdminOrderController.class})
 public class AdminApiExceptionHandler {
 
     @ExceptionHandler(AdminAuthException.class)

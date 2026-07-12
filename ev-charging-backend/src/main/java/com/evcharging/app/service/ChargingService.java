@@ -255,6 +255,42 @@ public class ChargingService {
         return order;
     }
 
+    /**
+     * 管理端异常订单处理：仅允许取消进行中或待支付订单。
+     * 进行中订单取消时同步释放充电桩和 Redis 锁，已完成订单不能回退。
+     */
+    @Transactional
+    public ChargingOrder cancelAbnormalOrder(String orderId) {
+        ChargingOrder order = getOrder(orderId);
+        if (order.getStatus() != 0 && order.getStatus() != 1) {
+            throw new IllegalArgumentException("仅进行中或待支付订单可以取消");
+        }
+
+        boolean charging = order.getStatus() == 0;
+        if (charging) {
+            order.setEndTime(LocalDateTime.now());
+        }
+        order.setStatus(3);
+        ChargingOrder saved = orderRepository.save(order);
+
+        if (charging) {
+            pileRepository.findById(order.getPileId()).ifPresent(pile -> {
+                if (pile.getStatus() == 1) {
+                    pile.setStatus(0);
+                    pileRepository.save(pile);
+                }
+            });
+            redisTemplate.delete("lock:pile:" + order.getPileId());
+            try {
+                mqttCommandService.sendCommand(order.getPileId(), "stop");
+            } catch (Exception e) {
+                System.err.println("[订单管理] 取消订单后停止指令下发失败: " + e.getMessage());
+            }
+        }
+
+        return saved;
+    }
+
     private void assertOrderOwner(ChargingOrder order, Long userId) {
         if (userId != null && !userId.equals(order.getUserId())) {
             throw new RuntimeException("无权操作该订单");

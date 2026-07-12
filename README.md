@@ -9,9 +9,9 @@
 
 ## 项目进度与文档
 
-- 当前完成情况、验证状态和后续方向：[开发进度报告](./项目文档/开发进度报告.md)
+- 当前完成情况和验证状态：[开发进度报告](./项目文档/开发进度报告.md)
 - 全部文档分类入口：[项目文档索引](./项目文档/README.md)
-- 功能待办与优先级：[后续完善清单](./项目文档/后续完善清单.md)
+- 当前尚未完成事项：[当前未完成清单](./项目文档/后续完善清单.md)
 
 后续开发或新 AI 线程应先阅读开发进度报告，再按任务读取对应专题文档。
 
@@ -78,8 +78,12 @@ mysql -u root -p < sql/init.sql
 
 ```bash
 cd ev-charging-backend
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="$JAVA_HOME/bin:$PATH"
 mvn spring-boot:run
 ```
+
+当前 Mac 已通过 Homebrew 安装 JDK 21，但系统默认 `JAVA_HOME` 仍可能指向 Java 8，因此启动和测试前需要执行上面的两行环境设置。
 
 启动成功后访问：
 
@@ -141,6 +145,8 @@ mvn spring-boot:run
 
 ```bash
 cd ev-charging-backend
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="$JAVA_HOME/bin:$PATH"
 mvn test
 mvn test -Dtest=PricingServiceTest
 mvn package -DskipTests

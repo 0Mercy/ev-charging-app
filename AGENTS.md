@@ -119,6 +119,8 @@ mvn spring-boot:run
 
 ```bash
 cd ev-charging-backend
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="$JAVA_HOME/bin:$PATH"
 mvn test
 mvn test -Dtest=PricingServiceTest
 mvn test -Dtest=ChargingServiceTest
@@ -126,6 +128,8 @@ mvn test -Dtest=FinanceServiceTest
 mvn test -Dtest=WechatAuthServiceTest
 mvn test -Dtest=MqttConfigTest
 ```
+
+本机默认环境变量仍指向 Java 8，但 Homebrew 已安装 JDK 21。后端编译、测试和启动应显式使用 `/opt/homebrew/opt/openjdk@21`，不应再判断为“本机缺少 JDK 21”。
 
 ### 5.3 打包
 
@@ -218,6 +222,7 @@ python -m pip install paho-mqtt
 
 - 本地开发默认 `WECHAT_MOCK_LOGIN=true`
 - 没有真实 `AppSecret` 时，不要强制切到真实 `code2Session`
+- 课程 MVP 已决定暂缓真实微信授权和订阅消息，不将小程序注册及 HTTPS 服务器作为当前任务
 
 ### 重要说明
 
@@ -262,7 +267,7 @@ python -m pip install paho-mqtt
 - 站点评价、收藏、导航
 - 小程序首页与充电监控页视觉改版
 - 管理端看板、站点管理、桩管理、价格规则、告警管理
-- 运营端扩展能力：财务报表、桩远程控制、用户管理
+- 运营端扩展能力：财务报表、桩远程控制、用户管理、订单管理
 - MQTT + WebSocket 实时链路
 - Redis 分布式锁防一桩多单
 - 峰平谷分时计费
@@ -280,10 +285,10 @@ python -m pip install paho-mqtt
 
 ### 当前主要目标
 
-- 文档整理
-- 阶段性总结
-- UI 持续优化
-- 答辩材料完善
+- 完成多端端到端联调与真机验收
+- 补齐小程序故障/离线筛选和真实位置获取
+- 验证基础异常场景和需求中的性能指标
+- 暂不扩展非 MVP 的远期功能
 
 ## 11. 优先阅读文件
 
@@ -342,4 +347,3 @@ rg "关键词" ev-charging-backend ev-charging-miniprogram ev-charging-admin
 - 阶段性总结、综述、进展说明优先放在 `项目文档/`
 - 若用户要求“写一份说明文档”，默认生成 Markdown 文档，文件名尽量直白
 - 若已有文档出现乱码，优先直接重写，不在乱码文本上做增量修补
-
