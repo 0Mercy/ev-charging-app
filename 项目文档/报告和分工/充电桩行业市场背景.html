@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>充电桩行业市场背景 — 特来电 · 星星充电 · 云快充</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+:root {
+  --bg: #ffffff; --card-bg: #f5f5f7; --text: #1d1d1f;
+  --text-secondary: #86868b; --border: #d2d2d7; --accent: #0071e3;
+  --teld: #0071e3; --star: #6e6e73; --ykc: #bf4800;
+  --divider: #e5e5e5;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  color: var(--text); background: var(--bg); line-height: 1.65; font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+
+.hero { padding: 80px 0 60px; text-align: center; }
+.hero .kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+.hero h1 { font-size: 48px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 16px; }
+.hero .subtitle { font-size: 19px; color: var(--text-secondary); max-width: 620px; margin: 0 auto; }
+.hero .date { font-size: 14px; color: var(--text-secondary); margin-top: 24px; }
+
+.section { margin-bottom: 80px; }
+.section h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+.section .section-sub { font-size: 15px; color: var(--text-secondary); margin-bottom: 40px; }
+
+.metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 80px; }
+.metric-card { border-radius: 16px; padding: 28px 24px; text-align: center; }
+.metric-card .brand { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 16px; }
+.metric-card .number { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.metric-card .label { font-size: 14px; color: var(--text-secondary); }
+.metric-card.teld { background: #f0f6ff; } .metric-card.teld .brand,.metric-card.teld .number { color: var(--teld); }
+.metric-card.star { background: #f5f5f7; } .metric-card.star .brand,.metric-card.star .number { color: var(--star); }
+.metric-card.ykc  { background: #fff5f0; } .metric-card.ykc .brand,.metric-card.ykc .number  { color: var(--ykc); }
+
+.chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+.chart-row.single { grid-template-columns: 1fr; }
+.chart-box { background: var(--card-bg); border-radius: 16px; padding: 28px; }
+.chart-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.chart-box .chart-note { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+.chart-box.wide { grid-column: 1 / -1; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { text-align: left; padding: 12px 16px; border-bottom: 2px solid var(--text); font-weight: 600; font-size: 13px; color: var(--text-secondary); letter-spacing: 0.02em; }
+td { padding: 14px 16px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+td:first-child { font-weight: 500; }
+
+.insight-block { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 28px; }
+.insight-card { background: var(--card-bg); border-radius: 16px; padding: 24px; }
+.insight-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.insight-card p { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+.blue-ocean-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+.blue-ocean-card { background: var(--card-bg); border-radius: 16px; padding: 24px; }
+.blue-ocean-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+.blue-ocean-card .quad { margin-bottom: 12px; }
+.blue-ocean-card .quad-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.blue-ocean-card .quad-title.el { color: #e74c3c; } .blue-ocean-card .quad-title.re { color: #f39c12; }
+.blue-ocean-card .quad-title.ra { color: #27ae60; } .blue-ocean-card .quad-title.cr { color: var(--accent); }
+.blue-ocean-card .quad-text { font-size: 13px; color: var(--text-secondary); }
+
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.summary-card { border-radius: 16px; padding: 28px; }
+.summary-card.teld { background: #f0f6ff; } .summary-card.star { background: #f5f5f7; } .summary-card.ykc { background: #fff5f0; }
+.summary-card h4 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.summary-card .one-liner { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+.project-section { background: #f0f6ff; border-radius: 20px; padding: 40px 36px; margin-bottom: 80px; }
+.project-section h2 { color: var(--accent); }
+.project-section .project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; }
+.project-card { background: #fff; border-radius: 14px; padding: 24px; }
+.project-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.project-card .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; color: var(--accent); background: #e8f0fe; margin-bottom: 8px; }
+.project-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+.project-card ul { margin-top: 8px; padding-left: 18px; font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+.project-card ul li { margin-bottom: 2px; }
+
+.footer { padding: 60px 0 40px; font-size: 12px; color: var(--text-secondary); border-top: 1px solid var(--divider); }
+.footer h4 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+
+@media (max-width: 768px) {
+  .hero h1 { font-size: 32px; }
+  .metric-grid, .chart-row, .insight-block, .blue-ocean-grid, .summary-grid, .project-section .project-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body><div class="container">
+
+<!-- Hero -->
+<section class="hero">
+  <div class="kicker">Market Background Research</div>
+  <h1>充电桩行业市场背景</h1>
+  <p class="subtitle">梳理中国充电桩行业市场格局、主要参与者及其商业模式，为本项目提供行业认知基础与定位参考</p>
+  <p class="date">2026 年 7 月 · 数据来源：中国充电联盟、各公司财报/招股书、行业研报</p>
+</section>
+
+<!-- Metric Cards -->
+<section class="metric-grid">
+  <div class="metric-card teld"><div class="brand">特来电 · TELD</div><div class="number">90 万</div><div class="label">公共充电终端（行业第一）</div></div>
+  <div class="metric-card star"><div class="brand">星星充电 · Star Charge</div><div class="number">73 万</div><div class="label">公共充电终端（行业第二）</div></div>
+  <div class="metric-card ykc"><div class="brand">云快充 · YKC</div><div class="number">70 万</div><div class="label">公共充电终端（行业第三）</div></div>
+</section>
+
+<!-- Market Landscape -->
+<section class="section">
+  <h2>市场格局</h2>
+  <p class="section-sub">截至 2025 年末，TOP3 合计占公共充电桩市场份额约 50%，行业集中度持续提升</p>
+  <div class="chart-row">
+    <div class="chart-box"><h3>公共充电桩市场份额</h3><p class="chart-note">按运营终端数量，2025 年 12 月</p><canvas id="marketShare"></canvas></div>
+    <div class="chart-box"><h3>2025 年终端规模增长趋势</h3><p class="chart-note">月度运营终端数量（万个）</p><canvas id="trend"></canvas></div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-card"><h4>🔵 特来电稳居第一</h4><p>终端 89.9 万、市占率 19.1%。2025 年充电量 198 亿度、营收 49.66 亿元，率先规模化盈利（净利约 3 亿）。</p></div>
+    <div class="insight-card"><h4>⚫ 星星充电紧追其后</h4><p>终端 73.2 万、市占率 15.5%。设备制造+充电运营双轮驱动，全球累计交付超 250 万台，估值 185 亿元。</p></div>
+    <div class="insight-card"><h4>🟠 云快充差异化突围</h4><p>终端 70 万、市占率 14.8%。纯第三方 SaaS 平台，"不建桩不产桩"，连接 3.1 万+运营商，日交易突破 100 万单。</p></div>
+  </div>
+</section>
+
+<!-- Operator Overview Table -->
+<section class="section">
+  <h2>主要运营商概览</h2>
+  <p class="section-sub">三大运营商核心指标一览（2025 年度数据）</p>
+  <table>
+    <thead><tr><th>维度</th><th>特来电</th><th>星星充电</th><th>云快充</th></tr></thead>
+    <tbody>
+      <tr><td>母公司</td><td>特锐德（深交所：300001）</td><td>万帮数字能源（港交所申请中）</td><td>江苏云快充新能源科技</td></tr>
+      <tr><td>成立时间</td><td>2014 年</td><td>2014 年</td><td>2016 年</td></tr>
+      <tr><td>商业模式</td><td>重资产自营 + 加盟共建</td><td>设备制造 + 自营运营 + 私桩共享</td><td>纯轻资产第三方 SaaS 平台</td></tr>
+      <tr><td>公共充电终端</td><td>89.9 万个（第一）</td><td>73.2 万个（第二）</td><td>70.0 万个（第三）</td></tr>
+      <tr><td>充电站数量</td><td>6.9 万座</td><td>8 万+ 座</td><td>覆盖 380+ 城市</td></tr>
+      <tr><td>注册用户</td><td>5,300 万</td><td>2,000 万+</td><td>4,500 万</td></tr>
+      <tr><td>2025 年充电量</td><td>198 亿度（+52%）</td><td>未单独披露</td><td>日均 100 万单</td></tr>
+      <tr><td>2025 年营收</td><td>49.66 亿元</td><td>约 41 亿元（前三季度 30.72 亿）</td><td>未公开（SaaS 订阅制）</td></tr>
+      <tr><td>净利润 / 毛利率</td><td>约 3 亿元 / 约 38%</td><td>3.01 亿元（含资产转让）/ 24.6%</td><td>未公开（轻资产，预计较高）</td></tr>
+      <tr><td>估值</td><td>母公司市值约 200 亿</td><td>185 亿元（胡润独角兽）</td><td>未公开（C 轮后）</td></tr>
+      <tr><td>核心技术</td><td>群管群控、800kW 液冷超充、V2G</td><td>960kW 超充、全自动机械臂、液冷 2.0</td><td>IoT 全栈平台、自研通信协议标准</td></tr>
+      <tr><td>差异化优势</td><td>最大自营网络 + 电力交易资质</td><td>设备制造全球第一 + 私桩共享 90%+</td><td>兼容 95% 品牌 + 独立第三方中立</td></tr>
+      <tr><td>核心风险</td><td>重资产折旧、价格战压缩利润</td><td>应收账款高（228 天）、负债率 77.6%</td><td>大客户流失风险、标准化不足</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Business Model -->
+<section class="section">
+  <h2>商业模式对比</h2>
+  <p class="section-sub">三种截然不同的商业路径，共同构成千亿充电市场</p>
+  <div class="chart-row single"><div class="chart-box wide"><h3>商业模式特征对比</h3><p class="chart-note">资产投入、扩张速度、收入天花板、运营控制力、盈利稳定性 5 维度（1-5）</p><canvas id="bizModel" style="max-height:360px;"></canvas></div></div>
+  <div class="blue-ocean-grid">
+    <div class="blue-ocean-card">
+      <h4 style="color:var(--teld);">🔵 特来电："自营为根基，加盟促扩张"</h4>
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">自营场站度电净利 0.03–0.06 元，合营场站 0.01–0.02 元。合作共建方按出资比例分成。年费会员服务费 7 折，复购率 +25%。群管群控技术提升模块利用率 30%。</p>
+    </div>
+    <div class="blue-ocean-card">
+      <h4 style="color:var(--star);">⚫ 星星充电："制造 + 运营 + 共享三轮驱动"</h4>
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">设备销售占收入 71.1%（绝对主力）。充电运营平台服务费 8%。私桩共享市占率超 90%——这是别人无法复制的壁垒。海外收入占比 18.6%，欧洲同比 +53.5%。</p>
+    </div>
+    <div class="blue-ocean-card">
+      <h4 style="color:var(--ykc);">🟠 云快充："不产桩、不卖桩、不建桩"</h4>
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">纯 SaaS 平台：服务费 8%–10%，提现手续费 0.6%。兼容 95% 充电桩品牌，连接 1500+ 桩企、85%+ 车企。服务可用性 99.95%。轻资产最大优势：无折旧、无库存、快速扩张。</p>
+    </div>
+  </div>
+</section>
+
+<!-- Market Positioning -->
+<section class="section">
+  <h2>市场定位分析</h2>
+  <p class="section-sub">多维度梳理三大运营商的市场卡位与战略方向</p>
+  <div class="chart-row single"><div class="chart-box wide"><h3>综合竞争力雷达图</h3><p class="chart-note">8 维度 1–100 分评估</p><canvas id="radar" style="max-height:420px;"></canvas></div></div>
+  <div class="chart-row single">
+    <div class="chart-box wide">
+      <h3>定位地图：资产模式 × 技术壁垒</h3>
+      <p class="chart-note">四象限分区，气泡大小代表市场份额，虚线为行业中位线</p>
+      <canvas id="bubble" style="max-height:440px;"></canvas>
+      <div class="insight-block" style="margin-top:24px;">
+        <div class="insight-card"><h4>🟢 轻资产 + 高技术</h4><p>云快充位于此象限。纯 SaaS 无需重资产投入，自研协议与 IoT 平台构成技术护城河。风险：头部客户自建平台后替代性强。</p></div>
+        <div class="insight-card"><h4>🔵 重资产 + 高技术</h4><p>特来电和星星充电同处此象限。两者均有大量自建桩和高强度技术投入。特来电领先运营规模，星星充电强在制造基因。</p></div>
+        <div class="insight-card"><h4>⚠️ 象限洞察</h4><p>"重资产+低技术"区间的纯圈地建桩玩家正被加速淘汰。"轻资产+低技术"区间的纯聚合平台面临流量入口被滴滴/高德截断的风险。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Blue Ocean -->
+<section class="section">
+  <h2>蓝海策略四象限</h2>
+  <p class="section-sub">对比行业常规做法，分析各运营商的"消除·减少·提升·创造"策略</p>
+  <div class="blue-ocean-grid">
+    <div class="blue-ocean-card">
+      <h4 style="color:var(--teld);">🔵 特来电</h4>
+      <div class="quad"><div class="quad-title el">消除</div><div class="quad-text">纯平台抽成模式——自营确保品质控制力</div></div>
+      <div class="quad"><div class="quad-title re">减少</div><div class="quad-text">前期资本压力——共建模式分摊投资</div></div>
+      <div class="quad"><div class="quad-title ra">提升</div><div class="quad-text">单桩利用率 +30%、故障率 -80%</div></div>
+      <div class="quad"><div class="quad-title cr">创造</div><div class="quad-text">虚拟电厂 + 电力市场交易、光储充一体化</div></div>
+    </div>
+    <div class="blue-ocean-card">
+      <h4 style="color:var(--star);">⚫ 星星充电</h4>
+      <div class="quad"><div class="quad-title el">消除</div><div class="quad-text">对电网的单向依赖——微电网系统实现局部能源自治</div></div>
+      <div class="quad"><div class="quad-title re">减少</div><div class="quad-text">重资产运营风险——上市前剥离运营业务</div></div>
+      <div class="quad"><div class="quad-title ra">提升</div><div class="quad-text">充电速度（960kW）、海外收入（+53.5%）</div></div>
+      <div class="quad"><div class="quad-title cr">创造</div><div class="quad-text">私桩共享生态（90%+）、全自动机械臂</div></div>
+    </div>
+    <div class="blue-ocean-card">
+      <h4 style="color:var(--ykc);">🟠 云快充</h4>
+      <div class="quad"><div class="quad-title el">消除</div><div class="quad-text">自建充电桩资产——"不产桩、不卖桩、不建桩"</div></div>
+      <div class="quad"><div class="quad-title re">减少</div><div class="quad-text">硬件研发投入——聚焦 IoT SaaS 软件</div></div>
+      <div class="quad"><div class="quad-title ra">提升</div><div class="quad-text">第三方中立性、服务可用性 99.95%+</div></div>
+      <div class="quad"><div class="quad-title cr">创造</div><div class="quad-text">行业级通信协议标准、充电+停车一体化</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Industry Trends -->
+<section class="section">
+  <h2>行业趋势与风险</h2>
+  <p class="section-sub">2026–2027 年充电行业正处于"规模扩张 → 价值重塑"的关键转折期</p>
+  <div class="chart-row">
+    <div class="chart-box"><h3>行业核心痛点</h3><p class="chart-note">公共充电运营商面临的主要挑战</p><canvas id="pain"></canvas></div>
+    <div class="chart-box"><h3>2026 年格局演变</h3><p class="chart-note">充电量市场份额（按充电量，非终端数）</p><canvas id="energy"></canvas></div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-card"><h4>⚠️ 盈利困局</h4><p>超六成公共充电场站处于亏损或微利。服务费从 0.3 元/度跌至不足 0.1 元。行业陷入"降价无利润、涨价无流量"的两难境地。</p></div>
+    <div class="insight-card"><h4>🔄 技术迭代加速</h4><p>60kW 桩仅 3–4 年即淘汰，"未回本先报废"。180–240kW 桩面临升级至 360kW+ 压力。兆瓦级超充、V2G、AI 智能运营成为新战场。</p></div>
+    <div class="insight-card"><h4>🌐 跨界竞争者涌入</h4><p>滴滴充电量份额达 34%（借助平台流量和快充布局）。车企和互联网平台以"不靠充电赚钱"的逻辑对传统运营商形成降维打击。</p></div>
+  </div>
+</section>
+
+<!-- Market Summary -->
+<section class="section">
+  <h2>市场格局总结</h2>
+  <div class="summary-grid">
+    <div class="summary-card teld"><h4 style="color:var(--teld);">🔵 特来电</h4><p class="one-liner"><strong>规模领先者，正从"最大"走向"最强"。</strong>以自营网络为护城河，共建模式降低资本压力，虚拟电厂和电力交易打开第二增长曲线。核心挑战是应对滴滴等流量平台对充电量份额的持续侵蚀。</p></div>
+    <div class="summary-card star"><h4 style="color:var(--star);">⚫ 星星充电</h4><p class="one-liner"><strong>制造基因的差异化玩家，财务压力显著。</strong>全球设备销量领先，私桩共享是独特壁垒。但高负债率（77.6%）和长应收周期（228 天）是核心隐忧。海外扩张（欧洲 +53.5%）是最大增长亮点。</p></div>
+    <div class="summary-card ykc"><h4 style="color:var(--ykc);">🟠 云快充</h4><p class="one-liner"><strong>平台模式的轻骑兵，面临被替代风险。</strong>"不碰桩"的 SaaS 定位使其成为行业基础设施级平台。但当头部运营商自建平台后，纯平台的粘性将受到考验。</p></div>
+  </div>
+</section>
+
+<!-- Project Positioning -->
+<section class="project-section">
+  <h2>本项目市场定位与机会</h2>
+  <p class="section-sub" style="color:var(--text-secondary);">基于上述市场背景，梳理"电动汽车充电服务应用"课程项目可切入的方向与已有基础</p>
+
+  <div class="project-grid">
+    <div class="project-card">
+      <h4>① 聚焦"中小运营商赋能"</h4>
+      <span class="tag">市场参照：云快充</span>
+      <p>TOP3 巨头占据 50% 份额后，数万家中小运营商面临"缺技术、缺流量、缺运营能力"的三缺困境。本项目的 SaaS 化架构（多租户站点管理、可配置计费规则、通用 MQTT 设备接入）天然适配为中小运营商提供轻量级运营平台。</p>
+      <ul>
+        <li>已有基础：站点 CRUD、计费规则配置、充电桩管理</li>
+        <li>可增强：多运营商数据隔离、白标（White-label）小程序</li>
+      </ul>
+    </div>
+    <div class="project-card">
+      <h4>② 突出"告警驱动的智能运维闭环"</h4>
+      <span class="tag">市场参照：特来电群管群控</span>
+      <p>行业第一大痛点是运维成本——传统"坏了再修"模式效率极低。本项目已实现的"MQTT 告警→分级/指派/催办/升级/处置/审计"完整闭环，正是中小运营商最需要但自建成本极高的能力。</p>
+      <ul>
+        <li>已有基础：告警分级、指派认领、催办升级、处置轨迹、审计记录</li>
+        <li>可增强：AI 故障预测、自动化工单派发、与设备厂商售后系统打通</li>
+      </ul>
+    </div>
+    <div class="project-card">
+      <h4>③ 深耕"分时计费 + 碳资产"组合</h4>
+      <span class="tag">市场参照：特来电电力交易</span>
+      <p>充电量≠收入已是行业共识——特来电充电量 +52% 但运营收入反降 2%。破局方向是从"卖电"升级为"卖服务+卖数据"。本项目已有的峰谷平分时计费引擎和碳减排计算，可进一步发展为碳积分、绿电认证等增值服务。</p>
+      <ul>
+        <li>已有基础：PricingService 分时计费、碳排计算（0.50 kg CO₂/kWh）</li>
+        <li>可增强：碳积分兑换商城、绿电溯源标签、虚拟电厂需求响应接口</li>
+      </ul>
+    </div>
+    <div class="project-card">
+      <h4>④ 打造"极简接入"的设备互联层</h4>
+      <span class="tag">市场参照：云快充 95% 兼容</span>
+      <p>云快充的核心壁垒之一是自研通信协议成为行业事实标准。本项目已实现 MQTT 设备接入（心跳、数据上报、远程控制），可进一步封装为"设备 SDK/网关"，让不同品牌充电桩通过统一协议快速接入平台。</p>
+      <ul>
+        <li>已有基础：MQTT 协议适配、PileSimulator、WebSocket 双向推送</li>
+        <li>可增强：多协议适配层（OCPP 1.6/2.0、Modbus）、设备自注册与即插即用</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="margin-top:32px;padding:24px;background:#fff;border-radius:14px;">
+    <h4 style="font-size:15px;font-weight:600;margin-bottom:12px;">📋 项目定位与市场对标</h4>
+    <table>
+      <thead><tr><th>维度</th><th>特来电 / 星星充电</th><th>云快充</th><th style="color:var(--accent);">本项目方向</th></tr></thead>
+      <tbody>
+        <tr><td>资产模式</td><td>重资产自营</td><td>纯轻 SaaS 平台</td><td style="color:var(--accent);">轻资产 SaaS + 设备模拟</td></tr>
+        <tr><td>目标客户</td><td>C 端车主为主</td><td>B 端中小运营商</td><td style="color:var(--accent);">B 端中小运营商 + C 端车主</td></tr>
+        <tr><td>核心卖点</td><td>网络覆盖密度</td><td>设备兼容与中立</td><td style="color:var(--accent);">智能运维闭环 + 精细化计费</td></tr>
+        <tr><td>技术壁垒</td><td>群控 + 电力交易</td><td>通信协议标准</td><td style="color:var(--accent);">告警引擎 + 分时计费 + 碳管理</td></tr>
+        <tr><td>盈利模式</td><td>服务费 + 设备销售</td><td>SaaS 订阅 + 提现费</td><td style="color:var(--accent);">SaaS 订阅 + 增值服务分成</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer"><div class="container">
+  <h4>数据来源</h4>
+  <p>中国充电联盟 · 中商产业研究院 · 国家能源局 · 特锐德年报 · 万帮数字能源招股书 · 36氪 · 汽车之家 · 东方财富 · 胡润百富独角兽榜单 · 界面新闻 · 中国汽车报<br>报告中的定量数据基于公开资料，部分为估算值。分析截止日期：2026 年 7 月。</p>
+</div></footer>
+
+</div>
+
+<!-- Chart.js -->
+<script>
+Chart.defaults.color = '#86868b';
+Chart.defaults.borderColor = '#e5e5e5';
+Chart.defaults.font.family = "-apple-system, 'SF Pro Display', 'PingFang SC', sans-serif";
+Chart.defaults.font.size = 12;
+const T = '#0071e3', S = '#6e6e73', Y = '#bf4800';
+const Tb = 'rgba(0,113,227,0.08)', Sb = 'rgba(110,110,115,0.08)', Yb = 'rgba(191,72,0,0.08)';
+
+// Market Share Donut
+new Chart(document.getElementById('marketShare'),{type:'doughnut',data:{labels:['特来电','星星充电','云快充','国家电网','小桔充电','其他'],datasets:[{data:[19.1,15.5,14.8,7.2,6.8,36.6],backgroundColor:[T,S,Y,'#86868b','#f5a623','#e5e5e5'],borderWidth:0}]},options:{cutout:'55%',responsive:!0,plugins:{legend:{position:'bottom',labels:{usePointStyle:!0,padding:16,font:{size:12}}}}}});
+
+// Trend
+new Chart(document.getElementById('trend'),{type:'line',data:{labels:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],datasets:[{label:'特来电',data:[73,73.5,74.6,76.6,77.9,79.2,80.7,82.1,83.8,85.5,87.6,89.9],borderColor:T,backgroundColor:Tb,borderWidth:2.5,tension:.3,pointRadius:3,fill:!0},{label:'星星充电',data:[64.2,65,65.9,67.2,68.5,70.2,70.3,70.7,71.2,71.8,72.5,73.2],borderColor:S,backgroundColor:Sb,borderWidth:2.5,tension:.3,pointRadius:3,fill:!0},{label:'云快充',data:[59.8,60.4,61.3,62.3,63.2,64.8,65.6,66.9,67.8,68.3,69.1,70],borderColor:Y,backgroundColor:Yb,borderWidth:2.5,tension:.3,pointRadius:3,fill:!0}]},options:{responsive:!0,plugins:{legend:{position:'bottom',labels:{usePointStyle:!0,padding:16}}},scales:{y:{title:{display:!0,text:'万个',font:{size:12}},grid:{color:'#f0f0f0'},min:55,max:95},x:{grid:{display:!1}}}}});
+
+// Biz Model Radar
+new Chart(document.getElementById('bizModel'),{type:'radar',data:{labels:['资产投入','扩张速度','收入天花板','运营控制力','盈利稳定性'],datasets:[{label:'特来电',data:[4,2,5,5,4],borderColor:T,backgroundColor:Tb,borderWidth:2,pointRadius:4,pointBackgroundColor:T},{label:'星星充电',data:[3,3,4,4,3],borderColor:S,backgroundColor:Sb,borderWidth:2,pointRadius:4,pointBackgroundColor:S},{label:'云快充',data:[1,5,3,2,3],borderColor:Y,backgroundColor:Yb,borderWidth:2,pointRadius:4,pointBackgroundColor:Y}]},options:{responsive:!0,plugins:{legend:{position:'bottom',labels:{usePointStyle:!0,padding:16}}},scales:{r:{min:0,max:5,ticks:{stepSize:1,font:{size:10}},pointLabels:{font:{size:12}}}}}});
+
+// Radar
+new Chart(document.getElementById('radar'),{type:'radar',data:{labels:['市场份额','技术壁垒','品牌认知','盈利质量','生态完整度','全球化布局','资本充裕度','增长潜力'],datasets:[{label:'特来电',data:[95,85,90,80,75,40,85,70],borderColor:T,backgroundColor:Tb,borderWidth:2,pointRadius:4,pointBackgroundColor:T},{label:'星星充电',data:[78,88,75,55,82,85,60,80],borderColor:S,backgroundColor:Sb,borderWidth:2,pointRadius:4,pointBackgroundColor:S},{label:'云快充',data:[72,72,60,65,90,25,70,75],borderColor:Y,backgroundColor:Yb,borderWidth:2,pointRadius:4,pointBackgroundColor:Y}]},options:{responsive:!0,plugins:{legend:{position:'bottom',labels:{usePointStyle:!0,padding:16}}},scales:{r:{min:0,max:100,ticks:{stepSize:20,font:{size:10}},pointLabels:{font:{size:11}}}}}});
+
+// Bubble with Quadrant
+const quadP={id:'quadrantLines',afterDraw(chart){const{ctx,chartArea:{left,right,top,bottom},scales:{x,y}}=chart;const mx=x.getPixelForValue(50),my=y.getPixelForValue(50);ctx.save();[[left,top,mx,my,'rgba(39,174,96,0.04)'],[mx,top,right,my,'rgba(0,113,227,0.04)'],[left,my,mx,bottom,'rgba(180,180,185,0.03)'],[mx,my,right,bottom,'rgba(180,180,185,0.03)']].forEach(([lx,ty,rx,by,c])=>{ctx.fillStyle=c;ctx.fillRect(lx,ty,rx-lx,by-ty)});ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(0,0,0,0.18)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(mx,top+6);ctx.lineTo(mx,bottom-6);ctx.moveTo(left+6,my);ctx.lineTo(right-6,my);ctx.stroke();ctx.setLineDash([]);ctx.font='600 12px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';ctx.fillStyle='#6e6e73';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('轻资产 · 高技术',left+(mx-left)/2,top+14);ctx.fillText('重资产 · 高技术',mx+(right-mx)/2,top+14);ctx.textBaseline='bottom';ctx.fillText('轻资产 · 低技术',left+(mx-left)/2,bottom-6);ctx.fillText('重资产 · 低技术',mx+(right-mx)/2,bottom-6);ctx.restore()}};
+new Chart(document.getElementById('bubble'),{type:'bubble',data:{datasets:[{label:'特来电  终端 89.9万',data:[{x:78,y:82,r:27}],backgroundColor:'rgba(0,113,227,0.42)',borderColor:T,borderWidth:2.5},{label:'星星充电  终端 73.2万',data:[{x:65,y:74,r:22}],backgroundColor:'rgba(110,110,115,0.42)',borderColor:S,borderWidth:2.5},{label:'云快充  终端 70.0万',data:[{x:18,y:58,r:21}],backgroundColor:'rgba(191,72,0,0.42)',borderColor:Y,borderWidth:2.5}]},options:{responsive:!0,plugins:{legend:{position:'bottom',labels:{usePointStyle:!0,padding:20,font:{size:13}}}},scales:{x:{title:{display:!0,text:'← 资产模式轻量化 ······ 资产模式重型化 →',font:{size:11,weight:'500'},color:'#86868b'},min:0,max:100,grid:{color:'#f0f0f0'},ticks:{display:!1}},y:{title:{display:!0,text:'← 技术壁垒低 ······ 技术壁垒高 →',font:{size:11,weight:'500'},color:'#86868b'},min:0,max:100,grid:{color:'#f0f0f0'},ticks:{display:!1}}}},plugins:[quadP]});
+
+// Pain Points
+new Chart(document.getElementById('pain'),{type:'bar',data:{labels:['服务费价格战','利用率不足','资产加速贬值','运维成本攀升','盈利模式单一','电网容量瓶颈'],datasets:[{data:[95,82,78,70,75,65],backgroundColor:['#e74c3c','#e74c3c','#f39c12','#f39c12','#f39c12','#f5a623'],borderRadius:8,borderWidth:0}]},options:{indexAxis:'y',responsive:!0,plugins:{legend:{display:!1}},scales:{x:{max:100,grid:{color:'#f0f0f0'},title:{display:!0,text:'影响程度 (0-100)',font:{size:11}}},y:{grid:{display:!1}}}}});
+
+// Energy Share
+new Chart(document.getElementById('energy'),{type:'bar',data:{labels:['滴滴充电','特来电','云快充','星星充电','其他'],datasets:[{data:[34.22,10.06,9.54,8.42,37.76],backgroundColor:['#f5a623',T,Y,S,'#e5e5e5'],borderRadius:8,borderWidth:0}]},options:{responsive:!0,plugins:{legend:{display:!1}},scales:{y:{grid:{color:'#f0f0f0'},title:{display:!0,text:'%',font:{size:11}}},x:{grid:{display:!1}}}}});
+</script>
+</body>
+</html>

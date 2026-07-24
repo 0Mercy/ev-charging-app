@@ -30,3 +30,4 @@ ev-charging-miniprogram/dist/
 # Misc
 *.tmp
 *.bak
+ev-charging-miniprogram/project.private.config.json
